@@ -1,888 +1,1022 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HRV Coherence Visualizer | Unified Lewis Framework</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&display=swap" rel="stylesheet">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    
-    body {
-      font-family: 'Cormorant Garamond', Georgia, serif;
-      background: linear-gradient(135deg, #150515 0%, #1a0a20 50%, #150515 100%);
-      color: #e0e0e0;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-    
-    .container {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 20px;
-    }
-    
-    /* Header */
-    .header {
-      text-align: center;
-      padding: 30px 0;
-      border-bottom: 1px solid rgba(255, 100, 150, 0.2);
-      margin-bottom: 30px;
-    }
-    
-    .header h1 {
-      font-size: 2.2rem;
-      font-weight: 300;
-      letter-spacing: 0.1em;
-      background: linear-gradient(90deg, #ff6b9d, #ff8a80, #ffab91);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      margin-bottom: 10px;
-    }
-    
-    .header .subtitle {
-      font-size: 1.1rem;
-      color: #8892b0;
-      font-style: italic;
-    }
-    
-    .header .equation {
-      font-family: 'Courier New', monospace;
-      font-size: 1.3rem;
-      color: #FFD700;
-      margin-top: 15px;
-    }
-    
-    /* Main Layout */
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1fr 380px;
-      gap: 30px;
-      align-items: start;
-    }
-    
-    @media (max-width: 1000px) {
-      .main-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    
-    /* Heart Container */
-    .heart-container {
-      background: rgba(20, 10, 25, 0.8);
-      border-radius: 20px;
-      border: 1px solid rgba(255, 100, 150, 0.2);
-      padding: 30px;
-    }
-    
-    .visualization-area {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 40px;
-      flex-wrap: wrap;
-      min-height: 300px;
-    }
-    
-    /* Heart */
-    .heart-wrapper {
-      position: relative;
-      width: 250px;
-      height: 250px;
-    }
-    
-    /* Toroidal Field */
-    .torus-field {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 240px;
-      height: 240px;
-      border-radius: 50%;
-      border: 2px solid var(--field-color);
-      opacity: var(--field-opacity);
-      animation: torus-pulse var(--heart-period) ease-in-out infinite;
-      box-shadow: 
-        0 0 20px var(--field-color),
-        inset 0 0 20px var(--field-color);
-    }
-    
-    .torus-field:nth-child(2) {
-      width: 280px;
-      height: 280px;
-      animation-delay: calc(var(--heart-period) * 0.2);
-      opacity: calc(var(--field-opacity) * 0.7);
-    }
-    
-    .torus-field:nth-child(3) {
-      width: 320px;
-      height: 320px;
-      animation-delay: calc(var(--heart-period) * 0.4);
-      opacity: calc(var(--field-opacity) * 0.4);
-    }
-    
-    @keyframes torus-pulse {
-      0%, 100% {
-        transform: translate(-50%, -50%) scale(1);
-        opacity: var(--field-opacity);
-      }
-      50% {
-        transform: translate(-50%, -50%) scale(1.05);
-        opacity: calc(var(--field-opacity) * 1.5);
-      }
-    }
-    
-    /* Heart SVG */
-    .heart {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 150px;
-      height: 150px;
-      animation: heartbeat var(--heart-period) ease-in-out infinite;
-    }
-    
-    .heart-shape {
-      fill: var(--heart-color);
-      filter: drop-shadow(0 0 20px var(--heart-glow));
-      transition: fill 0.5s;
-    }
-    
-    @keyframes heartbeat {
-      0%, 100% { transform: translate(-50%, -50%) scale(1); }
-      15% { transform: translate(-50%, -50%) scale(1.15); }
-      30% { transform: translate(-50%, -50%) scale(1); }
-      45% { transform: translate(-50%, -50%) scale(1.1); }
-      60% { transform: translate(-50%, -50%) scale(1); }
-    }
-    
-    /* Heart stats */
-    .heart-stats {
-      text-align: center;
-    }
-    
-    .bpm-display {
-      font-family: 'Courier New', monospace;
-      font-size: 3rem;
-      color: var(--heart-color);
-      text-shadow: 0 0 20px var(--heart-glow);
-    }
-    
-    .bpm-label {
-      color: #8892b0;
-      font-size: 1rem;
-    }
-    
-    .coherence-score {
-      margin-top: 20px;
-      padding: 15px 30px;
-      background: rgba(0,0,0,0.3);
-      border-radius: 10px;
-      border: 2px solid var(--coherence-border);
-    }
-    
-    .coherence-label {
-      font-size: 0.9rem;
-      color: #8892b0;
-    }
-    
-    .coherence-value {
-      font-size: 2rem;
-      font-weight: bold;
-      color: var(--coherence-color);
-      text-shadow: 0 0 15px var(--coherence-color);
-    }
-    
-    .coherence-state {
-      font-size: 1.1rem;
-      color: var(--coherence-color);
-      margin-top: 5px;
-    }
-    
-    /* HRV Waveform */
-    .hrv-section {
-      margin-top: 30px;
-      padding-top: 30px;
-      border-top: 1px solid rgba(255, 100, 150, 0.2);
-    }
-    
-    .hrv-title {
-      text-align: center;
-      font-size: 1.2rem;
-      color: #ff6b9d;
-      margin-bottom: 20px;
-    }
-    
-    .hrv-graph {
-      width: 100%;
-      height: 150px;
-      background: rgba(0,0,0,0.4);
-      border-radius: 15px;
-      position: relative;
-      overflow: hidden;
-    }
-    
-    .hrv-canvas {
-      width: 100%;
-      height: 100%;
-    }
-    
-    .hrv-label {
-      position: absolute;
-      bottom: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 0.85rem;
-      color: #8892b0;
-      background: rgba(0,0,0,0.5);
-      padding: 5px 15px;
-      border-radius: 10px;
-    }
-    
-    /* Frequency spectrum */
-    .spectrum-section {
-      margin-top: 25px;
-    }
-    
-    .spectrum-title {
-      text-align: center;
-      font-size: 1rem;
-      color: #ffab91;
-      margin-bottom: 15px;
-    }
-    
-    .spectrum-bars {
-      display: flex;
-      justify-content: center;
-      align-items: flex-end;
-      height: 100px;
-      gap: 4px;
-      padding: 10px;
-      background: rgba(0,0,0,0.3);
-      border-radius: 10px;
-    }
-    
-    .spectrum-bar {
-      width: 12px;
-      background: linear-gradient(to top, var(--bar-color-1), var(--bar-color-2));
-      border-radius: 3px 3px 0 0;
-      transition: height 0.3s;
-    }
-    
-    .spectrum-labels {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 5px;
-      font-size: 0.7rem;
-      color: #666;
-      padding: 0 10px;
-    }
-    
-    /* Control Panel */
-    .control-panel {
-      background: rgba(20, 10, 25, 0.9);
-      border-radius: 15px;
-      border: 1px solid rgba(255, 100, 150, 0.2);
-      padding: 25px;
-    }
-    
-    .panel-title {
-      font-size: 1.3rem;
-      color: #ff6b9d;
-      margin-bottom: 20px;
-      text-align: center;
-    }
-    
-    /* State selector */
-    .state-selector {
-      margin-bottom: 25px;
-    }
-    
-    .state-label {
-      color: #8892b0;
-      font-size: 0.9rem;
-      margin-bottom: 10px;
-    }
-    
-    .state-btn {
-      width: 100%;
-      padding: 15px;
-      margin-bottom: 10px;
-      border-radius: 10px;
-      border: 2px solid;
-      background: transparent;
-      cursor: pointer;
-      font-family: inherit;
-      font-size: 1rem;
-      transition: all 0.3s;
-      text-align: left;
-    }
-    
-    .state-btn .state-name {
-      font-weight: bold;
-      display: block;
-      margin-bottom: 3px;
-    }
-    
-    .state-btn .state-desc {
-      font-size: 0.85rem;
-      opacity: 0.8;
-    }
-    
-    .state-btn.coherent {
-      border-color: rgba(100, 255, 200, 0.4);
-      color: #64ffc8;
-    }
-    .state-btn.coherent:hover, .state-btn.coherent.active {
-      background: rgba(100, 255, 200, 0.15);
-      box-shadow: 0 0 20px rgba(100, 255, 200, 0.2);
-    }
-    
-    .state-btn.neutral {
-      border-color: rgba(255, 200, 100, 0.4);
-      color: #ffc864;
-    }
-    .state-btn.neutral:hover, .state-btn.neutral.active {
-      background: rgba(255, 200, 100, 0.15);
-      box-shadow: 0 0 20px rgba(255, 200, 100, 0.2);
-    }
-    
-    .state-btn.stressed {
-      border-color: rgba(255, 150, 100, 0.4);
-      color: #ff9664;
-    }
-    .state-btn.stressed:hover, .state-btn.stressed.active {
-      background: rgba(255, 150, 100, 0.15);
-      box-shadow: 0 0 20px rgba(255, 150, 100, 0.2);
-    }
-    
-    .state-btn.chaotic {
-      border-color: rgba(255, 100, 100, 0.4);
-      color: #ff6464;
-    }
-    .state-btn.chaotic:hover, .state-btn.chaotic.active {
-      background: rgba(255, 100, 100, 0.15);
-      box-shadow: 0 0 20px rgba(255, 100, 100, 0.2);
-    }
-    
-    /* Calculations */
-    .calculations {
-      background: rgba(0, 0, 0, 0.3);
-      border-radius: 10px;
-      padding: 20px;
-      margin-bottom: 20px;
-    }
-    
-    .calc-title {
-      color: #FFD700;
-      font-size: 1rem;
-      margin-bottom: 15px;
-      text-align: center;
-    }
-    
-    .calc-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.1);
-    }
-    
-    .calc-row:last-child {
-      border-bottom: none;
-    }
-    
-    .calc-label {
-      color: #8892b0;
-      font-size: 0.85rem;
-    }
-    
-    .calc-value {
-      font-family: 'Courier New', monospace;
-      color: #64ffc8;
-      font-size: 0.95rem;
-    }
-    
-    .calc-value.highlight {
-      color: #FFD700;
-      font-weight: bold;
-    }
-    
-    /* Field strength */
-    .field-info {
-      background: rgba(255, 100, 150, 0.1);
-      border-radius: 10px;
-      padding: 15px;
-      margin-bottom: 20px;
-      text-align: center;
-    }
-    
-    .field-title {
-      color: #ff6b9d;
-      font-size: 0.95rem;
-      margin-bottom: 10px;
-    }
-    
-    .field-stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    
-    .field-stat {
-      background: rgba(0,0,0,0.2);
-      padding: 10px;
-      border-radius: 8px;
-    }
-    
-    .field-stat .value {
-      font-family: 'Courier New', monospace;
-      font-size: 1.2rem;
-      color: #ff8a80;
-    }
-    
-    .field-stat .label {
-      font-size: 0.75rem;
-      color: #8892b0;
-    }
-    
-    /* Info panel */
-    .info-panel {
-      background: rgba(0, 0, 0, 0.2);
-      border-radius: 10px;
-      padding: 15px;
-      font-size: 0.85rem;
-      line-height: 1.6;
-    }
-    
-    .info-panel h4 {
-      color: #ff6b9d;
-      margin-bottom: 10px;
-    }
-    
-    .info-panel p {
-      color: #8892b0;
-      margin-bottom: 10px;
-    }
-    
-    .info-panel .highlight-text {
-      color: #64ffc8;
-      font-weight: 600;
-    }
-    
-    .info-panel .source {
-      font-size: 0.75rem;
-      color: #666;
-      font-style: italic;
-    }
-    
-    /* Footer */
-    .footer {
-      text-align: center;
-      padding: 30px;
-      margin-top: 30px;
-      border-top: 1px solid rgba(255, 100, 150, 0.2);
-      color: #666;
-      font-size: 0.9rem;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HRV Coherence Visualizer | Unified Lewis Framework</title>
+<meta name="description" content="A simulated beating heart: change the breath and watch heart rate variability, its spectrum and its coherence answer, all computed from the beats.">
+<meta name="theme-color" content="#05060f">
+<meta property="og:title" content="HRV Coherence Visualizer"><meta property="og:description" content="A simulated beating heart: change the breath and watch heart rate variability, its spectrum and its coherence answer, all computed from the beats."><meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305060f'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ff7fa3'/%3E%3Cellipse cx='16' cy='16' rx='12.5' ry='5' fill='none' stroke='%23e2b85c' stroke-width='1.6' transform='rotate(-25 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono:wght@400;500&display=swap">
+<style id="kit">
+/* sim-kit v2: the look shared by the six Unified Lewis Framework simulations. Keep this block identical in all six. */
+:root{
+  --bg:#05060f; --bg2:#0a0c1b; --panel:rgba(12,14,31,.82); --line:rgba(190,196,255,.14); --line2:rgba(190,196,255,.28);
+  --text:#ece9f7; --soft:#b9bdd8; --mute:#8f95b8; --gold:#e2b85c; --accent:#7fd4ff; --accent-ink:#06101a;
+  --ok:#6fe3b4; --warn:#ffc46b; --bad:#ff8d85; --violet:#a99bff;
+  --display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --mono:'Sup','JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace;
+  --ui:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --r:16px; --panel-w:392px; --top-h:64px;
+}
+/* small raised digits all come from one system font, so 10²⁴ is even in every font */
+@font-face{font-family:'Sup';src:local('Segoe UI'),local('Roboto'),local('Helvetica Neue'),local('Arial');unicode-range:U+B2-B3,U+B9,U+2070-207F}
+*{box-sizing:border-box;margin:0;padding:0;font-variant-numeric:lining-nums!important} /* important: every font shorthand resets it, and old-style 11 reads as II */
+html{background:var(--bg);color:var(--text);color-scheme:dark;-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--top-h) + 8px)}
+body{font:400 15px/1.6 var(--ui);min-height:100svh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
+[hidden]{display:none!important}
+.k-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* top bar */
+.k-top{position:fixed;inset:0 0 auto 0;height:var(--top-h);z-index:30;display:flex;align-items:center;gap:14px;padding:0 18px;
+  background:linear-gradient(180deg,rgba(5,6,15,.92),rgba(5,6,15,.55) 70%,transparent);pointer-events:none}
+.k-tools{pointer-events:auto}
+.k-scrolled .k-top{background:#070917;box-shadow:0 1px 0 var(--line)}
+.k-title{min-width:0;flex:1}
+.k-title h1{font:600 clamp(20px,2.1vw,27px)/1.1 var(--display);letter-spacing:.02em;color:var(--text);padding-bottom:.18em;margin-bottom:-.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-title p{font:400 12.5px/1.3 var(--ui);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-tools{display:flex;gap:8px;flex:none}
+.k-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(12,14,31,.7);color:var(--soft);cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.k-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.k-icon[aria-expanded=true],.k-icon[aria-pressed=true]{color:var(--text);border-color:var(--line2);background:rgba(28,32,62,.85)}
+@media (hover:hover){.k-icon:hover{color:var(--text);border-color:var(--line2);background:rgba(28,32,62,.85)}} /* on touch, hover would stick after a tap */
+
+/* the menu of the other simulations */
+.k-menu{position:fixed;top:calc(var(--top-h) - 4px);right:18px;z-index:40;width:min(340px,calc(100vw - 28px));max-height:calc(100svh - 84px);overflow:auto;padding:8px;border-radius:var(--r);
+  border:1px solid var(--line2);background:rgba(10,12,27,.97);box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.k-menu a{display:block;padding:10px 12px;border-radius:10px;color:var(--text);text-decoration:none}
+.k-menu a b{display:block;font:600 18px/1.2 var(--display)}
+.k-menu a span{display:block;font-size:12.5px;color:var(--mute)}
+.k-menu a:hover{background:rgba(127,140,255,.1)}
+.k-menu a[aria-current]{background:rgba(127,140,255,.08);box-shadow:inset 2px 0 0 var(--accent)}
+.k-menu hr{border:0;border-top:1px solid var(--line);margin:6px 10px}
+
+/* stage + panel */
+.k-stage{position:fixed;inset:0;background:radial-gradient(120% 90% at 40% 45%,var(--bg2),var(--bg) 70%)}
+.k-stage canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.k-hud{position:absolute;pointer-events:none;z-index:2}
+.k-panel{position:fixed;z-index:20;top:calc(var(--top-h) + 6px);right:18px;bottom:18px;width:var(--panel-w);overflow:auto;overscroll-behavior:contain;padding:20px;
+  border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);scrollbar-width:thin;scrollbar-color:rgba(190,196,255,.25) transparent}
+.k-sec+.k-sec{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
+.k-sec>h2,.k-sec>h3{font:600 21px/1.2 var(--display);color:var(--text);margin-bottom:10px}
+.k-sec p{color:var(--soft)} .k-sec p+p{margin-top:10px} .k-sec b,.k-sec strong{color:var(--text);font-weight:600}
+.k-lead{font:500 italic 19px/1.42 var(--display)!important;color:var(--text)!important}
+.k-note{font-size:13px;line-height:1.5;color:var(--mute)!important}
+.k-hide .k-panel,.k-hide .k-hud,.k-hide .k-title{opacity:0;pointer-events:none;visibility:hidden}
+
+/* controls */
+.k-seg{display:grid;gap:6px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
+.k-seg button{min-height:46px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:var(--soft);text-align:left;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.k-seg button b{display:block;font-weight:600;color:var(--text);font-size:14px;line-height:1.3}
+.k-seg button small{display:block;font-size:12px;line-height:1.35;color:var(--mute)}
+@media (hover:hover){.k-seg button:hover{border-color:var(--line2)}}
+.k-seg button[aria-checked=true]{border-color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 16%,transparent)}
+.k-seg button[aria-checked=true] small{color:var(--soft)}
+.k-range{display:block} .k-range+.k-range{margin-top:14px}
+.k-range>span{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:14px;color:var(--soft)}
+.k-range output{font:500 14px/1.4 var(--mono);color:var(--text);font-variant-numeric:tabular-nums}
+.k-range input{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;cursor:pointer}
+.k-range input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) var(--p,50%),rgba(190,196,255,.2) var(--p,50%))}
+.k-range input::-moz-range-track{height:4px;border-radius:2px;background:rgba(190,196,255,.2)}
+.k-range input::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}
+.k-range input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;border:3px solid var(--bg);background:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.k-range input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;border:3px solid var(--bg);background:var(--accent)}
+.k-range input:focus-visible{outline:0} .k-range input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 1px var(--accent),0 0 0 4px var(--bg),0 0 0 6px var(--gold)} .k-range input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--gold)} /* the ring sits on the thumb, clear of the name above */
+.k-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);cursor:pointer}
+@media (hover:hover){.k-btn:hover{border-color:var(--accent)}} .k-btn[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.k-row{display:flex;flex-wrap:wrap;gap:8px}
+
+/* readouts */
+.k-stats{display:grid;gap:1px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.k-stats>div{background:rgba(9,11,25,.96);padding:12px 14px}
+.k-stats dt{font-size:12.5px;line-height:1.35;color:var(--mute)}
+.k-stats dd{font:500 17px/1.35 var(--mono);color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.k-stats dd small{font-size:12.5px;color:var(--soft)}
+.k-plot{display:block;width:100%;border-radius:12px;background:rgba(4,5,13,.6);border:1px solid var(--line)}
+
+/* where a statement comes from */
+.k-tag{display:inline-block;padding:1px 8px;border-radius:99px;font:500 12px/1.6 var(--ui);border:1px solid;vertical-align:1px;margin-right:6px}
+.k-tag[data-t=measured]{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.k-tag[data-t=model]{color:#7fd4ff;border-color:color-mix(in srgb,#7fd4ff 45%,transparent)}
+.k-tag[data-t=framework]{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+.k-tag[data-t=open]{color:var(--violet);border-color:color-mix(in srgb,var(--violet) 45%,transparent)}
+.k-claims{list-style:none;display:grid;gap:12px} .k-claims li{color:var(--soft);font-size:14px;line-height:1.55}
+details.k-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font:600 19px/1.2 var(--display);color:var(--text);list-style:none}
+details.k-more>summary::-webkit-details-marker{display:none}
+details.k-more>summary::after{content:'';margin-left:auto;width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+details.k-more[open]>summary::after{transform:rotate(225deg)}
+.k-foot{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--mute)}
+.k-foot q{display:block;font:500 italic 17px/1.4 var(--display);color:var(--soft);margin-bottom:8px}
+
+/* phones and narrow windows: the stage stays on top and the panel slides over it */
+@media (max-width:959px){
+  :root{--top-h:58px}
+  .k-top{padding:0 10px 0 14px;gap:8px}
+  .k-menu{right:10px}
+  .k-stage{position:sticky;top:0;height:var(--stage-h,56svh);z-index:1}
+  .k-panel{position:relative;inset:auto;width:auto;overflow:visible;z-index:5;margin-top:-18px;border-radius:22px 22px 0 0;border-width:1px 0 0;padding:20px 16px 32px;background:#0a0c1b;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .k-hide .k-stage{height:100svh}
+  .k-hide .k-panel{display:none}
+}
+@media (max-width:480px){.k-title h1{font-size:19px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
+/* a phone on its side: stage left, panel right */
+@media (max-width:959px) and (orientation:landscape) and (max-height:520px){
+  .k-stage{position:fixed;inset:0 46% 0 0;height:auto}
+  .k-panel{margin:0 0 0 54%;min-height:100svh;border-radius:0;border-width:0 0 0 1px;padding-top:calc(var(--top-h) + 8px)}
+  .k-hide .k-stage{inset:0;height:auto}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+<style>
+/* this page */
+:root{--accent:#ff7fa3;--breath:#8fd0ff;--strip:150px}
+.k-stage::after{content:'';position:absolute;inset:auto 0 0 0;height:calc(var(--strip) + 150px);background:linear-gradient(180deg,transparent,rgba(5,6,15,.62) 45%,rgba(5,6,15,.86));pointer-events:none;z-index:1}
+.k-hide .k-stage::after{display:none}
+.hud-strip{left:22px;right:calc(var(--panel-w) + 40px);bottom:20px;height:var(--strip)}
+.hud-strip canvas{width:100%;height:100%;touch-action:auto}
+.hud-now{left:26px;bottom:calc(var(--strip) + 34px);display:flex;gap:34px;align-items:flex-start;text-shadow:0 0 8px #05060f}
+.hud-now div>b{display:block;font:500 clamp(30px,3.1vw,44px)/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--text);letter-spacing:-.03em}
+.hud-now div>b small{font-size:max(12.5px,.5em);letter-spacing:0;color:var(--soft);margin-left:2px}
+.hud-now span{display:block;font-size:13px;line-height:1.35;color:var(--soft);margin-top:6px}
+.hud-pace{left:0;right:calc(var(--panel-w) + 18px);bottom:calc(var(--strip) + 38px);text-align:center;font:500 italic clamp(22px,2.2vw,30px)/1.2 var(--display);color:#d6ecff;opacity:0;transition:opacity .6s;text-shadow:0 1px 14px #05060f}
+.hud-pace.on{opacity:1}
+.hud-pace small{display:block;width:max-content;margin:0 auto;padding:1px 9px 2px;border-radius:10px;background:rgba(5,6,15,.72);font:400 13px/1.35 var(--ui);color:#d6ecff}.hud-pace small:empty{display:none}#paceDo{display:inline-block;padding:0 .8em .1em;background:radial-gradient(closest-side,rgba(5,6,15,.8) 55%,transparent)}.k-title p{color:var(--soft);text-shadow:0 0 4px #05060f,0 0 4px #05060f,0 0 10px #05060f,0 0 14px #05060f}
+.hud-now #nowWord{margin-top:0;color:var(--text)}.hud-now .short,.hud-now.brief .long{display:none}.hud-now.brief .short{display:block}
+.hud-key{right:calc(var(--panel-w) + 46px);bottom:calc(var(--strip) + 34px);text-align:right;font-size:12.5px;line-height:1.55;color:var(--soft);text-shadow:0 0 8px #05060f;max-width:250px}
+#names{inset:0;width:100%;height:100%;touch-action:auto}
+.k-stage canvas#stage{cursor:grab}.k-stage canvas#stage:active{cursor:grabbing}
+.star label.k-range>span{font-size:16px;color:var(--text)}
+.star label.k-range output{font-size:16px}
+.star .k-lead{margin-bottom:14px}
+#curve{height:104px;background:none;border:0;border-radius:0;margin-bottom:-6px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.trio .k-btn{padding:6px 4px}
+.slim{display:none}
+.under{font-size:13.5px;line-height:1.5;color:var(--soft);min-height:3em}
+.states{margin-top:18px}
+.k-seg button[data-v]{padding:9px 11px}
+.two{display:grid;grid-template-columns:168px minmax(0,1fr);gap:16px;align-items:center}
+.two p{font-size:14px;line-height:1.5}
+.k-sec .eq{font:500 15px/1.6 var(--mono);color:var(--gold);margin:2px 0 10px}
+.k-sec .k-row+p,.k-sec .k-stats+p,.k-sec .k-plot+p,.k-sec .k-seg+p,.k-sec .k-seg+.k-row,.k-sec p+.k-stats,.k-sec p+.k-plot,.k-sec p+.k-range{margin-top:12px}
+.k-btn{font-size:14px;padding:8px 14px}
+.k-more ul+p{margin-top:12px}
+#say{color:var(--text)}
+@media (max-width:1240px){.hud-now .long{display:none}.hud-now .short{display:block}}
+@media (min-width:960px) and (max-width:1300px){.hud-pace{right:calc(var(--panel-w) + 46px);text-align:right}.hud-pace small{margin-right:0}.hud-key.off{visibility:hidden}}
+@media (max-width:959px){
+  :root{--strip:84px}
+  .hud-strip{left:10px;right:10px;bottom:26px}
+  .hud-now{left:14px;right:14px;bottom:calc(var(--strip) + 30px);justify-content:space-between;gap:12px}
+  .hud-now div>b{font-size:25px}.hud-now span{font-size:12px;margin-top:3px}.hud-now div+div{text-align:right}
+  .hud-pace{left:120px;right:110px;bottom:calc(var(--strip) + 36px);font-size:21px}
+  .hud-key.off{display:none}
+  .hud-key{left:128px;right:116px;bottom:calc(var(--strip) + 30px);text-align:center;text-wrap:balance;max-width:none;font-size:12px;line-height:1.35}
+  .wide{display:none}.slim{display:inline}
+  #curve{height:78px}
+  .star .k-lead{font-size:17.5px!important;line-height:1.35!important;margin-bottom:8px}
+}
+@media (max-width:959px) and (orientation:landscape) and (max-height:520px){.hud-strip{bottom:8px;height:var(--strip)}.hud-now{bottom:calc(var(--strip) + 12px)}}
+@media (max-width:399px){.two{grid-template-columns:132px minmax(0,1fr)}.k-title p{display:none}.trio .k-btn{font-size:13px}.hud-key{left:118px;right:114px}}
+@media (max-width:959px) and (max-height:700px) and (orientation:portrait){:root{--strip:58px}.hud-now div>b{font-size:21px}}
+</style>
 </head>
 <body>
-  <div class="container">
-    <header class="header">
-      <h1>HRV Coherence Visualizer</h1>
-      <p class="subtitle">Heart Rate Variability & The Heart's Electromagnetic Field</p>
-      <p class="equation">Coherent Heart (0.1 Hz) = Optimized Energy = E = hf</p>
-    </header>
-    
-    <div class="main-grid">
-      <div class="heart-container">
-        <div class="visualization-area">
-          <div class="heart-wrapper">
-            <!-- Toroidal field -->
-            <div class="torus-field"></div>
-            <div class="torus-field"></div>
-            <div class="torus-field"></div>
-            
-            <!-- Heart -->
-            <svg class="heart" viewBox="0 0 100 100">
-              <path class="heart-shape" d="M50,88 C50,88 10,55 10,35 C10,20 22,10 35,10 C43,10 50,15 50,25 C50,15 57,10 65,10 C78,10 90,20 90,35 C90,55 50,88 50,88 Z"/>
-            </svg>
-          </div>
-          
-          <div class="heart-stats">
-            <p class="bpm-label">Heart Rate</p>
-            <p class="bpm-display" id="bpmDisplay">72 BPM</p>
-            
-            <div class="coherence-score">
-              <p class="coherence-label">Coherence Level</p>
-              <p class="coherence-value" id="coherenceValue">85%</p>
-              <p class="coherence-state" id="coherenceState">High Coherence</p>
-            </div>
-          </div>
-        </div>
-        
-        <!-- HRV Waveform -->
-        <div class="hrv-section">
-          <h3 class="hrv-title">💓 Heart Rate Variability Pattern</h3>
-          <div class="hrv-graph">
-            <canvas class="hrv-canvas" id="hrvCanvas"></canvas>
-            <div class="hrv-label" id="hrvLabel">Coherent: Smooth Sine Wave at ~0.1 Hz</div>
-          </div>
-        </div>
-        
-        <!-- Frequency Spectrum -->
-        <div class="spectrum-section">
-          <h4 class="spectrum-title">📊 HRV Frequency Spectrum</h4>
-          <div class="spectrum-bars" id="spectrumBars">
-            <!-- Generated by JS -->
-          </div>
-          <div class="spectrum-labels">
-            <span>VLF (0.003-0.04)</span>
-            <span>LF (0.04-0.15)</span>
-            <span>HF (0.15-0.4)</span>
-          </div>
-        </div>
-      </div>
-      
-      <div class="control-panel">
-        <h2 class="panel-title">❤️ Heart State</h2>
-        
-        <div class="state-selector">
-          <button class="state-btn coherent active" onclick="setState('coherent', event)">
-            <span class="state-name">✨ High Coherence</span>
-            <span class="state-desc">Love, gratitude, appreciation — 0.1 Hz rhythm</span>
-          </button>
-          <button class="state-btn neutral" onclick="setState('neutral', event)">
-            <span class="state-name">🌿 Neutral</span>
-            <span class="state-desc">Calm, relaxed — moderate variability</span>
-          </button>
-          <button class="state-btn stressed" onclick="setState('stressed', event)">
-            <span class="state-name">⚡ Stressed</span>
-            <span class="state-desc">Anxiety, worry — irregular pattern</span>
-          </button>
-          <button class="state-btn chaotic" onclick="setState('chaotic', event)">
-            <span class="state-name">🌀 Chaotic</span>
-            <span class="state-desc">Anger, frustration — erratic HRV</span>
-          </button>
-        </div>
-        
-        <div class="field-info">
-          <h4 class="field-title">💫 Heart's Electromagnetic Field</h4>
-          <div class="field-stats">
-            <div class="field-stat">
-              <p class="value">100x</p>
-              <p class="label">Stronger than brain (electrical)</p>
-            </div>
-            <div class="field-stat">
-              <p class="value">5000x</p>
-              <p class="label">Stronger than brain (magnetic)</p>
-            </div>
-            <div class="field-stat">
-              <p class="value">8-10 ft</p>
-              <p class="label">Field extends from body</p>
-            </div>
-            <div class="field-stat">
-              <p class="value">Toroidal</p>
-              <p class="label">Same geometry as galaxies</p>
-            </div>
-          </div>
-        </div>
-        
-        <div class="calculations">
-          <h3 class="calc-title">📊 E = hf Calculations</h3>
-          <div class="calc-row">
-            <span class="calc-label">Coherence Freq (f)</span>
-            <span class="calc-value" id="calcFreq">0.1 Hz</span>
-          </div>
-          <div class="calc-row">
-            <span class="calc-label">h (Planck constant)</span>
-            <span class="calc-value">6.626 × 10⁻³⁴ J·s</span>
-          </div>
-          <div class="calc-row">
-            <span class="calc-label">Coherence Energy</span>
-            <span class="calc-value" id="calcEnergy">6.63 × 10⁻³⁵ J</span>
-          </div>
-          <div class="calc-row">
-            <span class="calc-label">Heart Rate</span>
-            <span class="calc-value" id="calcBPM">72 BPM</span>
-          </div>
-          <div class="calc-row">
-            <span class="calc-label">HRV Pattern</span>
-            <span class="calc-value highlight" id="calcPattern">Sine Wave</span>
-          </div>
-        </div>
-        
-        <div class="info-panel">
-          <h4>📚 The Science</h4>
-          <p>The <span class="highlight-text">HeartMath Institute</span> discovered that positive emotions create a <span class="highlight-text">coherent HRV pattern</span> — a smooth sine wave at ~0.1 Hz.</p>
-          <p>This coherence state correlates with: better immune function, improved cognitive performance, emotional regulation, and reduced cortisol.</p>
-          <p>The heart's EM field is the strongest in the body — it literally <span class="highlight-text">broadcasts your emotional state</span> to others.</p>
-          <p class="source">Sources: HeartMath Institute, McCraty et al., Tiller, Rollin McCraty PhD</p>
-        </div>
-      </div>
+<header class="k-top"><div class="k-title"><h1>HRV Coherence Visualizer</h1><p><span class="wide">Heart rate variability and the heart's electromagnetic field</span><span class="slim">Heart rhythm and the heart's field</span></p></div><div class="k-tools"></div></header>
+<div class="k-stage">
+  <canvas id="stage" role="img" aria-label="A glowing, beating heart inside flowing field lines"></canvas>
+  <canvas id="names" class="k-hud" aria-hidden="true" hidden></canvas>
+  <div class="k-hud hud-pace" id="paceWord" aria-hidden="true"><span id="paceDo"></span><small id="paceSub"></small></div>
+  <div class="k-hud hud-now"><div><b id="nowHr">72</b><span>beats a minute, now</span></div><div><b><i id="nowCo" style="font-style:normal">96</i><small>%</small></b><span class="long">of the power is in the main peak, 0.04 to 0.26 Hz</span><span class="short">in the main peak</span><span id="nowWord">coherence</span></div></div>
+  <p class="k-hud hud-key"><span class="wide">Each ripple in the field is one beat.<br></span>The field lines are an illustration.</p>
+  <div class="k-hud hud-strip"><canvas id="trace" role="img" aria-label="Heart rate over the last minute, with a dot for each beat and a soft band for each in-breath"></canvas></div>
+</div>
+<main class="k-panel">
+  <section class="k-sec star">
+    <p class="k-lead">A simulated heart, beating. Slow the breath to about six a minute and its rhythm gathers into one wave.</p>
+    <canvas class="k-plot" id="curve" role="img" aria-label="How far the heart rate swings at each breathing rate: a hill that peaks at about six breaths a minute"></canvas>
+    <label class="k-range"><span>Breathing rate<output></output></span><input type="range" id="breath" min="3" max="20" step="0.1" value="6"></label>
+    <p class="under" id="under"></p>
+    <div class="trio"><button class="k-btn" type="button" id="pace" aria-pressed="false">Breathe along</button><button class="k-btn" type="button" id="near" aria-pressed="false">Come closer</button><button class="k-btn" type="button" id="label" aria-pressed="false">Name the parts</button></div>
+    <p class="k-note" id="paceTip" style="margin-top:12px" hidden></p>
+  </section>
+  <section class="k-sec"><h2>Heart state</h2>
+    <div class="k-seg" id="state" aria-label="Heart state">
+      <button data-v="coherent" style="--c:#6fe3b4"><b>High Coherence</b><small>Love, gratitude, appreciation — 0.1 Hz rhythm</small></button>
+      <button data-v="neutral" style="--c:#ffc46b"><b>Neutral</b><small>Calm, relaxed — moderate variability</small></button>
+      <button data-v="stressed" style="--c:#ff9d6b"><b>Stressed</b><small>Anxiety, worry — irregular pattern</small></button>
+      <button data-v="chaotic" style="--c:#ff8d85"><b>Chaotic</b><small>Anger, frustration — erratic HRV</small></button>
     </div>
-    
-    <footer class="footer">
-      <p><strong>The Unified Lewis Framework</strong> — E = hf Across All Scales</p>
-      <p style="margin-top: 10px;">Created by the Lewis Family | 2026</p>
-      <p style="margin-top: 5px;">💜 "The heart has its reasons which reason knows nothing of." — Pascal</p>
-    </footer>
-  </div>
-  
-  <script>
-    // State configurations
-    const states = {
-      coherent: {
-        name: 'High Coherence',
-        bpm: 72,
-        coherence: 92,
-        freq: 0.1,
-        heartColor: '#ff6b9d',
-        heartGlow: 'rgba(255, 107, 157, 0.6)',
-        fieldColor: 'rgba(255, 150, 180, 0.4)',
-        fieldOpacity: 0.6,
-        coherenceColor: '#64ffc8',
-        coherenceBorder: 'rgba(100, 255, 200, 0.4)',
-        hrvLabel: 'Coherent: Smooth Sine Wave at ~0.1 Hz',
-        pattern: 'Sine Wave',
-        waveType: 'sine',
-        spectrum: [20, 85, 40] // VLF, LF (0.1Hz peak), HF
-      },
-      neutral: {
-        name: 'Neutral',
-        bpm: 68,
-        coherence: 55,
-        freq: 0.08,
-        heartColor: '#ff8a80',
-        heartGlow: 'rgba(255, 138, 128, 0.5)',
-        fieldColor: 'rgba(255, 180, 150, 0.3)',
-        fieldOpacity: 0.4,
-        coherenceColor: '#ffc864',
-        coherenceBorder: 'rgba(255, 200, 100, 0.4)',
-        hrvLabel: 'Neutral: Moderate variability',
-        pattern: 'Mixed',
-        waveType: 'neutral',
-        spectrum: [35, 50, 45]
-      },
-      stressed: {
-        name: 'Stressed',
-        bpm: 82,
-        coherence: 28,
-        freq: 0.05,
-        heartColor: '#ff9664',
-        heartGlow: 'rgba(255, 150, 100, 0.4)',
-        fieldColor: 'rgba(255, 150, 100, 0.2)',
-        fieldOpacity: 0.25,
-        coherenceColor: '#ff9664',
-        coherenceBorder: 'rgba(255, 150, 100, 0.4)',
-        hrvLabel: 'Stressed: Irregular, jerky pattern',
-        pattern: 'Irregular',
-        waveType: 'stressed',
-        spectrum: [60, 30, 55]
-      },
-      chaotic: {
-        name: 'Chaotic',
-        bpm: 95,
-        coherence: 12,
-        freq: 0.03,
-        heartColor: '#ff6464',
-        heartGlow: 'rgba(255, 100, 100, 0.4)',
-        fieldColor: 'rgba(255, 100, 100, 0.15)',
-        fieldOpacity: 0.15,
-        coherenceColor: '#ff6464',
-        coherenceBorder: 'rgba(255, 100, 100, 0.4)',
-        hrvLabel: 'Chaotic: Erratic, incoherent pattern',
-        pattern: 'Chaotic',
-        waveType: 'chaotic',
-        spectrum: [75, 20, 70]
+    <p class="k-note">Each state sets the breathing rate, the resting rate and how restless the rhythm is. The feelings are HeartMath's pairing; the beats are simulated.</p>
+  </section>
+  <section class="k-sec"><h2>What the beats say</h2>
+    <p id="say"></p>
+    <dl class="k-stats">
+      <div><dt>Coherence ratio: the main peak against all the rest</dt><dd id="rRatio">–</dd></div>
+      <div><dt>Main peak, between 0.04 and 0.26 Hz</dt><dd id="rPeak">–</dd></div>
+      <div><dt>Average heart rate</dt><dd id="rHr">–</dd></div>
+      <div><dt>Swing in each breath, low to high, irregular part included</dt><dd id="rSwing">–</dd></div>
+      <div><dt>SDNN: overall spread of the gaps between beats</dt><dd id="rSdnn">–</dd></div>
+      <div><dt>RMSSD: change from one gap to the next</dt><dd id="rRmssd">–</dd></div>
+    </dl>
+    <p class="k-note">Measured from the last 256 seconds of simulated beats, about <span id="rN">300</span> of them. The swing here, from the last 64 seconds, takes in the irregular part; the swing at the top is the breath's part alone.</p>
+  </section>
+  <section class="k-sec"><h2>Where the rhythm's power sits</h2>
+    <canvas class="k-plot" id="spec" style="height:186px" role="img" aria-label="Spectrum of the heart rhythm from 0 to 0.4 hertz"></canvas>
+    <p id="specSay" class="k-note"></p>
+  </section>
+  <section class="k-sec"><h2>Each beat against the next</h2>
+    <div class="two"><canvas class="k-plot" id="poin" style="aspect-ratio:1" role="img" aria-label="Poincare plot: the gap before each beat against the gap after it"></canvas>
+    <div><p>Every dot is one gap between beats set against the gap that follows it. A steady wave draws a long loop. A restless rhythm draws a round cloud.</p><p class="k-note" id="poinSay" style="margin-top:8px"></p></div></div>
+  </section>
+  <section class="k-sec"><h2>The heart's real field</h2>
+    <p>Every beat is an electrical wave, and it makes a very faint magnetic field. The lines in the picture show the shape of such a field, not its strength.</p>
+    <label class="k-range"><span>Distance from the chest<output></output></span><input type="range" id="dist" min="3" max="150" step="1" value="30"></label>
+    <dl class="k-stats"><div><dt>Heart's field there, in picotesla</dt><dd><span id="fHere">–</span><br><small id="fSpan"></small></dd></div><div><dt>Earth's field is stronger by</dt><dd id="fEarth">–</dd></div></dl>
+    <p class="k-note">A picotesla (pT) is a millionth of a millionth of a tesla. Reported readings run from about 10 to 100 pT some 3 cm from the chest, and this sum starts from 50. It takes the heart's center as 7 cm inside the chest, and a simple dipole, which weakens with the cube of the distance from that center. Earth's field is taken as 50 millionths of a tesla. Picking the heart's field up at about 3 feet (90 cm) takes very sensitive magnetometers in a quiet place.</p>
+  </section>
+  <section class="k-sec"><h2>The framework's line</h2>
+    <p class="eq">Coherent Heart (0.1 Hz) = Optimized Energy = E = hf</p>
+    <dl class="k-stats"><div><dt>Main peak now, f</dt><dd id="eF">–</dd></div><div><dt>Energy, E = hf</dt><dd id="eE">–</dd></div></dl>
+    <p><span class="k-tag" data-t="framework">Framework</span>The Unified Lewis Framework reads the 0.1 Hz rhythm through E = hf, with Planck's constant h = <span id="eH"></span> J·s. At exactly 0.1 Hz that is <span id="eTenth"></span>. The sum is plain arithmetic. For scale, one heartbeat does about <span id="eBeat"></span> of work, some <span id="eTimes"></span> times more.</p>
+  </section>
+  <section class="k-sec"><details class="k-more" id="dials"><summary>Three more dials</summary>
+    <label class="k-range" style="margin-top:6px"><span>This heart's own rhythm<output></output></span><input type="range" id="own" min="4.5" max="6.5" step="0.1" value="6"></label>
+    <p class="k-note">The breathing rate that makes it swing most. People differ, from about 4.5 to 6.5 a minute.</p>
+    <label class="k-range" style="margin-top:16px"><span>Resting heart rate<output></output></span><input type="range" id="bpm" min="50" max="100" step="1" value="72"></label>
+    <p class="k-note">The rate the breath swings around.</p>
+    <label class="k-range" style="margin-top:16px"><span>Restlessness<output></output></span><input type="range" id="rest" min="0" max="100" step="1" value="8"></label>
+    <p class="k-note">How much uneven breathing and irregular rhythm is mixed in.</p>
+  </details></section>
+  <section class="k-sec"><details class="k-more"><summary>What is measured, what is modeled</summary>
+    <ul class="k-claims">
+      <li><span class="k-tag" data-t="measured">Measured</span>Slow breathing makes the heart rate swing widely. Hirsch and Bishop (1981) found swings of about 20 beats a minute at slow rates, shrinking steadily above about 7 breaths a minute.</li>
+      <li><span class="k-tag" data-t="measured">Measured</span>The swing is largest near 0.1 Hz, about 6 breaths a minute, where heart and breath rise and fall together (Vaschillo and Lehrer; Lehrer and Gevirtz, 2014). The best rate differs from person to person.</li>
+      <li><span class="k-tag" data-t="measured">Measured</span>HeartMath's Science of the Heart calls the heart's field the strongest the body makes: about 60 times the brain's in electrical size, more than 100 times in magnetic strength, and detected up to about 3 feet away by sensitive magnetometers.</li>
+      <li><span class="k-tag" data-t="measured">Measured</span>HeartMath reports that warm feelings such as appreciation tend to go with a smooth wave near 0.1 Hz, and frustration with a ragged one.</li>
+      <li><span class="k-tag" data-t="model">Model</span>The beats. Heart rate is a resting rate, a swing that follows the breath, and slow drifts. The swing follows a damped resonance curve, set to about 19 beats a minute at its peak and to fall away as Hirsch and Bishop found. An integrator adds it up and fires a beat at each whole number (integral pulse frequency modulation). Every reading is then taken from those beats.</li>
+      <li><span class="k-tag" data-t="model">Model</span>Coherence, by HeartMath's published method: find the highest peak between 0.04 and 0.26 Hz, add up the power in a window 0.03 Hz wide around it, and divide by all the power outside that window. When the breath's wave tops out above 0.26 Hz, none of it is counted. The percentage is the same peak as a share of the whole. HeartMath's live devices use 64 seconds; this page uses 256 to show the slow band too. The words high, medium and low are this page's own cut-offs.</li>
+      <li><span class="k-tag" data-t="model">Model</span>The field lines are an illustration. They are a dipole's lines, drawn tidier as the coherence rises and more tangled as it falls. A real field cannot be seen.</li>
+      <li><span class="k-tag" data-t="framework">Framework</span>The heart's field is toroidal, the same geometry as galaxies.</li>
+      <li><span class="k-tag" data-t="framework">Framework</span>A coherent heart at 0.1 Hz is optimized energy, and E = hf holds across all scales.</li>
+      <li><span class="k-tag" data-t="open">Open</span>HeartMath proposes that the field also carries your emotional state to people nearby. That is their proposal, and it has not been settled by independent studies.</li>
+      <li><span class="k-tag" data-t="open">Open</span>HeartMath also links the smooth pattern with clearer thinking and steadier emotions. That is a link they report. What causes what is not settled.</li>
+      <li><span class="k-tag" data-t="open">Open</span>How much of the smooth pattern comes from the feeling itself, and how much from the slow, even breathing that often comes with it.</li>
+    </ul>
+    <p class="k-note">This is a simulation, not a medical device. It does not measure you, and its numbers say nothing about your own heart.</p>
+  </details></section>
+  <section class="k-sec"><details class="k-more"><summary>Sources</summary>
+    <ul class="k-claims">
+      <li><a href="https://www.heartmath.org/research/science-of-the-heart/coherence/">HeartMath Institute, Science of the Heart: Coherence</a> (the coherence ratio)</li>
+      <li><a href="https://www.heartmath.org/research/science-of-the-heart/energetic-communication/">HeartMath Institute, Science of the Heart: Energetic Communication</a> (field strength and reach)</li>
+      <li>McCraty, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9214473/">Following the rhythm of the heart</a>, 2022 (the 64-second live window)</li>
+      <li>McCraty, Atkinson, Tiller and colleagues, <a href="https://pubmed.ncbi.nlm.nih.gov/7484873/">The effects of emotions on short-term power spectrum analysis of heart rate variability</a>, 1995</li>
+      <li>Lehrer and Gevirtz, <a href="https://www.frontiersin.org/articles/10.3389/fpsyg.2014.00756/full">Heart rate variability biofeedback: how and why does it work?</a>, 2014</li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7578229/">A practical guide to resonance frequency assessment</a> (4.5 to 6.5 breaths a minute)</li>
+      <li>Hirsch and Bishop, <a href="https://journals.physiology.org/doi/abs/10.1152/ajpheart.1981.241.4.H620">Respiratory sinus arrhythmia in humans</a>, 1981</li>
+      <li>Shaffer and Ginsberg, <a href="https://www.frontiersin.org/articles/10.3389/fpubh.2017.00258/full">An overview of heart rate variability metrics and norms</a>, 2017 (the bands, SDNN, RMSSD)</li>
+      <li>Mateo and Laguna, <a href="https://diec.unizar.es/~laguna/personal/publicaciones/HT-TBME00.pdf">Improved heart rate variability signal analysis from the beat occurrence times according to the IPFM model</a>, 2000</li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11435997/">Harnessing the heart's magnetic field</a> (10 to 100 picotesla near the chest)</li>
+    </ul>
+  </details></section>
+  <footer class="k-foot"><q>The heart has its reasons which reason knows nothing of.</q>Blaise Pascal, Pensées<br><br>The Unified Lewis Framework: E = hf across all scales.<br>Created by the Lewis Family, 2026.</footer>
+</main>
+<script id="kit-js">
+/* sim-kit v5: helpers shared by the six Unified Lewis Framework simulations. Keep this block identical in all six. */
+const Kit = (() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const coarse = matchMedia('(pointer:coarse)').matches;
+  const H = 6.62607015e-34, E_CHARGE = 1.602176634e-19;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const sup = n => String(n).replace(/[-0-9]/g, c => c === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+  /** 6.63e-34 -> "6.63 × 10⁻³⁴"; plain numbers stay plain between 0.01 and 99999. */
+  const sci = (v, d = 2) => {
+    if (!isFinite(v) || v === 0) return String(v);
+    const a = Math.abs(v); if (a >= 0.01 && a < 1e5) return String(+v.toPrecision(d + 1));
+    const [m, e] = v.toExponential(d).split('e'); return `${m} × 10${sup(+e)}`;
+  };
+  /** A repeatable random source, so a page looks the same on every load. */
+  const rng = (s = 432) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+  /** Drawing loop: capped at 30 fps on touch devices, stopped while the tab is hidden or paused.
+   *  fn(dt, t): dt = seconds of simulated time (0 when paused), t = their running total. redraw() draws one frame while paused. */
+  function loop(fn, { fps = coarse ? 30 : 60 } = {}) {
+    let playing = !reduced, t = 0, last = 0, raf = 0, dirty = true, now0 = false; const subs = [];
+    const frame = now => {
+      raf = 0; if (document.hidden) return;
+      if (now0 || now - last >= 1000 / fps - 3) {
+        const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now;
+        const d = dirty; dirty = now0 = false; // cleared first, so fn may ask for another frame
+        if (playing) { t += dt; fn(dt, t); } else if (d) fn(0, t);
       }
+      if (playing || dirty) ask();
     };
-    
-    let currentState = 'coherent';
-    let animationFrame;
-    let waveOffset = 0;
-    
-    // Canvas setup
-    const canvas = document.getElementById('hrvCanvas');
-    const ctx = canvas.getContext('2d');
-    
-    function resizeCanvas() {
-      canvas.width = canvas.offsetWidth * 2;
-      canvas.height = canvas.offsetHeight * 2;
-      ctx.scale(2, 2);
+    const ask = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    const set = v => { playing = v; last = 0; dirty = true; ask(); subs.forEach(f => f(playing)); };
+    document.addEventListener('visibilitychange', () => { last = 0; if (!document.hidden) { dirty = true; ask(); } });
+    addEventListener('resize', () => { dirty = now0 = true; ask(); }); // drawn in this very frame: the old picture would show stretched to the new size
+    ask();
+    return { get playing() { return playing; }, get t() { return t; }, play: () => set(true), pause: () => set(false), toggle: () => set(!playing), redraw() { dirty = true; ask(); }, onChange(f) { subs.push(f); f(playing); } };
+  }
+
+  /** Keep a canvas's pixels matched to its box. Returns {w,h,dpr,fit()}; call fit() at the start of each frame (true when resized). */
+  function sizer(cv, { max = coarse ? 1.5 : 2, scale = 1 } = {}) {
+    const s = { w: 0, h: 0, dpr: 1, scale, fit() {
+      const dpr = Math.min(devicePixelRatio || 1, max) * s.scale, w = Math.max(1, Math.round(cv.clientWidth * dpr)), h = Math.max(1, Math.round(cv.clientHeight * dpr));
+      s.dpr = dpr; s.w = w; s.h = h; if (cv.width === w && cv.height === h) return false; cv.width = w; cv.height = h; return true;
+    } }; s.fit(); return s;
+  }
+  /** A 2D context whose units are CSS pixels. Call begin() each frame -> {c,w,h}, cleared. */
+  function plot(cv) {
+    const c = cv.getContext('2d'), s = sizer(cv, { max: 2 });
+    return { begin() { if (cv.clientWidth > 20) s.fit(); /* hidden: keep the last size */ c.setTransform(s.dpr, 0, 0, s.dpr, 0, 0); c.clearRect(0, 0, s.w / s.dpr, s.h / s.dpr); return { c, w: s.w / s.dpr, h: s.h / s.dpr }; } };
+  }
+
+  /* ---- WebGL2, no library ---- */
+  function gl(cv, opts) {
+    const g = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'default', ...opts });
+    if (!g) { const p = document.createElement('p'); p.className = 'k-hud'; p.style.cssText = `top:40%;left:24px;right:${innerWidth > 959 ? 'calc(var(--panel-w) + 40px)' : '24px'};text-align:center;color:var(--soft)`; p.textContent = 'This view needs WebGL 2, which this browser has switched off. The numbers and controls still work.'; cv.parentNode.append(p); }
+    return g;
+  }
+  function program(g, vs, fs) {
+    const mk = (type, src) => { const s = g.createShader(type); g.shaderSource(s, '#version 300 es\nprecision highp float;\n' + src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error('shader: ' + g.getShaderInfoLog(s)); return s; };
+    const p = g.createProgram(); g.attachShader(p, mk(g.VERTEX_SHADER, vs)); g.attachShader(p, mk(g.FRAGMENT_SHADER, fs)); g.linkProgram(p);
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error('link: ' + g.getProgramInfoLog(p));
+    const u = {}; for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i++) { const a = g.getActiveUniform(p, i), k = a.name.replace(/\[0\]$/, ''); u[k] = g.getUniformLocation(p, a.name); }
+    return { p, u, a: n => g.getAttribLocation(p, n) };
+  }
+  /** Vertex array from {name:[Float32Array,size]}; names missing from the program are skipped. */
+  function vao(g, prog, attrs, index) {
+    const v = g.createVertexArray(), bufs = {}; g.bindVertexArray(v);
+    for (const [n, [data, size, divisor]] of Object.entries(attrs)) { const loc = prog.a(n), b = bufs[n] = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, data, g.STATIC_DRAW); if (loc < 0) continue; g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, size, g.FLOAT, false, 0, 0); if (divisor) g.vertexAttribDivisor(loc, divisor); }
+    if (index) { g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, index, g.STATIC_DRAW); }
+    g.bindVertexArray(null); return { v, bufs };
+  }
+  function sphere(seg = 48) {
+    const p = [], ix = []; for (let y = 0; y <= seg / 2; y++) for (let x = 0; x <= seg; x++) { const a = x / seg * 2 * Math.PI, b = y / (seg / 2) * Math.PI; p.push(Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)); }
+    for (let y = 0; y < seg / 2; y++) for (let x = 0; x < seg; x++) { const i = y * (seg + 1) + x, j = i + seg + 1; ix.push(i, i + 1, j, i + 1, j + 1, j); }
+    return { pos: new Float32Array(p), index: new Uint16Array(ix) };
+  }
+  const m4 = {
+    mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; },
+    persp(fov, asp, n, f) { const k = 1 / Math.tan(fov / 2); return new Float32Array([k / asp, 0, 0, 0, 0, k, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); },
+    look(e, c, up = [0, 1, 0]) { const z = nrm(sub(e, c)), x = nrm(crs(up, z)), y = crs(z, x); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]); },
+    model(x, y, z, s = 1, ry = 0) { const c = Math.cos(ry) * s, n = Math.sin(ry) * s; return new Float32Array([c, 0, -n, 0, 0, s, 0, 0, n, 0, c, 0, x, y, z, 1]); },
+    /** world point -> {x,y} in CSS pixels of a w×h box, z>1 or behind = hidden */
+    project(m, p, w, h) { const X = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], Y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], W = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return { x: (X / W * .5 + .5) * w, y: (.5 - Y / W * .5) * h, ok: W > 0 }; },
+  };
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+
+  /** Drag to turn (the surface follows the finger), wheel or pinch to zoom, arrow keys when focused. step(dt) eases it; eye() gives the camera position.
+   *  rate: the fastest it may turn, in radians a second, whoever asks (a flick, a key held down, a new target): fine detail sweeping past flickers.
+   *  gain: how far a drag turns it (1 = .006 radians a pixel); zoom: the fastest it may zoom, as a share of the distance a second. rate, gain and zoom may change at any time.
+   *  A view shaken, stirred or zoomed to and fro by hand (three turns back within a second) grows heavy until it is left alone, so nothing on it can flash; heavy says how much, 0 to 1.
+   *  push(sideways, up, zoom) moves it by hand, as a drag does. wheel: 'zoom', or 'ctrl' to leave a plain wheel to the page. Set o.loop = lp so the view also moves, eased, while paused. */
+  function orbit(cv, { th = .4, ph = 1.1, dist = 4, min = 2, max = 12, spin = .04, rate = 2.2, gain = 1, zoom = 99, wheel = 'zoom', loop: lp0, onChange = () => {} } = {}) {
+    const o = { speed: 0, heavy: 0, th, ph, dist, tt: th, tp: ph, td: dist, spin, rate, gain, zoom, loop: lp0, held: false }; let vt = 0, vp = 0, seen = 0; const pts = new Map(), by = [0, 0, 0], at = [0, 0, 0], way = [0, 0, 0], turns = []; let gap = 0; // by: how far the hand itself has turned it sideways, up and down, and zoomed
+    cv.tabIndex = 0;
+    const stir = i => { const v = by[i], d = v - at[i]; if (!way[i] || d * way[i] >= 0) { at[i] = v; way[i] = Math.sign(d) || way[i]; } else if (Math.abs(d) > (i > 1 ? .06 : .035 * o.gain)) { at[i] = v; way[i] = -way[i]; turns.push(performance.now()); } };
+    o.push = (a, b, z) => { o.tt += a; o.tp += b; o.td *= Math.exp(z); by[0] += a; by[1] += b; by[2] += z; o.tp = clamp(o.tp, .12, Math.PI - .12); o.td = clamp(o.td, min, max); onChange(); for (let i = 0; i < 3; i++) stir(i); if (o.loop) o.loop.redraw(); };
+    cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); o.held = true; gap = 0; });
+    cv.addEventListener('pointermove', e => {
+      const q = pts.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) { const [a, b] = [...pts.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) o.push(0, 0, Math.log(gap / g)); gap = g; } else o.push(-dx * .006 * o.gain, -dy * .005 * o.gain, 0);
+    });
+    const up = e => { pts.delete(e.pointerId); o.held = pts.size > 0; gap = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', e => { if (wheel === 'ctrl' && !e.ctrlKey) return; e.preventDefault(); o.push(0, 0, e.deltaY * .0011); }, { passive: false });
+    cv.addEventListener('keydown', e => { const k = { ArrowLeft: [.12, 0], ArrowRight: [-.12, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key]; if (k) { e.preventDefault(); o.push(k[0], k[1], 0); } });
+    o.step = dt => {
+      const now = performance.now(), wall = clamp((now - seen) / 1000, .008, .05), still = now - seen > 400; seen = now; if (!o.held) o.tt += o.spin * dt;
+      if (!dt && !o.loop) { o.th = o.tt; o.ph = o.tp; o.dist = o.td; return; }
+      const T = dt || wall; while (turns.length && now - turns[0] > 1000) turns.shift(); if (still && !turns.length) o.heavy = 0; const shaken = turns.length > 2; o.heavy += ((shaken ? 1 : 0) - o.heavy) * (1 - Math.exp(-T * (shaken ? 14 : 4))); if (o.heavy < .002) o.heavy = 0;
+      const k = 1 - Math.exp(-T * 28), ease = 1 - .9 * o.heavy, top = o.rate * ease, go = (x, to, v) => v + (clamp((to - x) * 7 * ease, -top, top) - v) * k;
+      vt = go(o.th, o.tt, vt); vp = go(o.ph, o.tp, vp); o.th += vt * T; o.ph += vp * T; const far = o.dist * o.zoom * ease * T; o.dist += clamp((o.td - o.dist) * (1 - Math.exp(-T * 7 * ease)), -far, far); o.speed = Math.hypot(vt, vp);
+      if (!dt) { if (Math.abs(o.tt - o.th) + Math.abs(o.tp - o.ph) + Math.abs(o.td / o.dist - 1) > .002) o.loop.redraw(); else { o.th = o.tt; o.ph = o.tp; o.dist = o.td; vt = vp = o.speed = 0; } }
+    };
+    o.eye = () => [o.dist * Math.sin(o.ph) * Math.sin(o.th), o.dist * Math.cos(o.ph), o.dist * Math.sin(o.ph) * Math.cos(o.th)];
+    return o;
+  }
+  /** Fraction of the stage hidden behind the side panel (0 on phones): shift the picture by half of it to center it. */
+  const covered = () => { const p = $('.k-panel'), s = $('.k-stage'); if (!p || !s || getComputedStyle(p).position !== 'fixed' || document.body.classList.contains('k-hide')) return 0; return (s.clientWidth - p.getBoundingClientRect().left) / s.clientWidth; };
+
+  /* ---- controls ---- */
+  /** const gate = pace(); gate(run): run at once, unless this is pressed very fast: from the fourth press within a second on, the latest run comes every .4 s, so nothing on
+   *  the page can flash. gate.drop() forgets one that is waiting. */
+  function pace() {
+    const taps = []; let due = 0, last = 0;
+    const gate = run => {
+      const now = performance.now(), wait = due; clearTimeout(due); due = 0; while (taps.length && now - taps[0] > 1000) taps.shift(); taps.push(now);
+      if (taps.length < 4 && !wait) { last = now; run(); } else due = setTimeout(() => { due = 0; last = performance.now(); run(); }, Math.max(0, last + 400 - now));
+    };
+    gate.drop = () => { clearTimeout(due); due = 0; }; return gate;
+  }
+  /** Buttons with data-v in a .k-seg become a radio group (arrow keys work). The pressed button always lights up at once; cb goes through pace(). */
+  function seg(el, cb, value) {
+    const b = $$('button[data-v]', el), gate = pace(); el.setAttribute('role', 'radiogroup');
+    const mark = v => { b.forEach(x => { const on = x.dataset.v === String(v); x.setAttribute('aria-checked', on); x.tabIndex = on ? 0 : -1; }); if (!b.some(x => x.tabIndex === 0)) b[0].tabIndex = 0; };
+    const set = (v, fire = true) => { gate.drop(); mark(v); if (fire) cb(String(v)); }, press = v => { mark(v); gate(() => cb(String(v))); };
+    b.forEach((x, i) => { x.type = 'button'; x.setAttribute('role', 'radio'); x.onclick = () => press(x.dataset.v); x.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); const n = b[(i + d + b.length) % b.length]; n.focus(); press(n.dataset.v); } }; });
+    if (value !== undefined) set(value, false); return { set };
+  }
+  /** <label class="k-range"><span>Name<output></output></span><input type="range"></label>
+   *  The thumb and its number always answer at once, and so does cb, unless the slider is being shaken to and fro: then cb gets the latest value about three times
+   *  a second, so nothing on the page can flash. A finger that turns out to be scrolling the page puts the slider back where it was. */
+  function range(input, fmt, cb) {
+    const out = $('output', input.closest('.k-range')); let ext = +input.value, dir = 0, last = 0, due = 0, from = null; const turns = [];
+    const paint = () => { const v = +input.value; input.style.setProperty('--p', (v - input.min) / (input.max - input.min) * 100 + '%'); const s = fmt(v); if (out) out.textContent = s; input.setAttribute('aria-valuetext', s); return v; };
+    const give = () => { clearTimeout(due); due = 0; last = performance.now(); cb(+input.value); };
+    const shaken = (v, now) => {
+      const d = v - ext; if (!dir || d * dir >= 0) { ext = v; dir = Math.sign(d) || dir; } else if (Math.abs(d) > (input.max - input.min) * .04) { ext = v; dir = -dir; turns.push(now); }
+      while (turns.length && now - turns[0] > 1000) turns.shift(); return turns.length > 2;
+    };
+    input.addEventListener('input', () => { const v = paint(), now = performance.now(); if (shaken(v, now)) { if (!due) due = setTimeout(give, Math.max(0, last + 340 - now)); } else give(); });
+    input.addEventListener('pointerdown', e => { from = e.pointerType === 'touch' ? input.value : null; }); input.addEventListener('pointerup', () => { from = null; });
+    input.addEventListener('pointercancel', () => { if (from !== null && input.value !== from) { input.value = from; paint(); give(); } from = null; });
+    paint();
+    return { set(v, fire = true) { clearTimeout(due); due = 0; input.value = v; const x = paint(); if (fire) cb(x); }, get value() { return +input.value; } };
+  }
+  /** The state in the address: #a=1&b=2, so a view can be shared. */
+  const hash = { get: () => Object.fromEntries(new URLSearchParams(location.hash.slice(1))), set(o) { history.replaceState(null, '', '#' + new URLSearchParams(o)); } };
+
+  const SIMS = [
+    ['Lewis-Vortex-Model', 'Lewis Vortex Model', 'Watch the formation solver build planets'],
+    ['Unified-Scale-Navigator', 'Unified Scale Navigator', 'From the galaxy to the atom'],
+    ['HRV-Coherence-Visualizer', 'HRV Coherence Visualizer', 'Breath, heartbeat and rhythm'],
+    ['Schumann-Biology-Simulator', 'Schumann-Biology Simulator', "Earth's resonance and brain rhythms"],
+    ['Cellular-Voltage-Frequency-Model', 'Cellular Voltage-Frequency Model', 'Ions, voltage and energy'],
+    ['Galactic-Scale-Vortex-Formation', 'Galactic Vortex Formation', 'From a spiral arm to a solar system'],
+  ];
+  const I = { menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/>', pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M7 5l12 7-12 7Z"/>' };
+  const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+  /** Fills .k-tools with Pause, Hide panel and the menu of simulations. Keys: Space pause, H hide. */
+  function chrome(current, lp) {
+    const t = $('.k-tools'); t.innerHTML = `<button class="k-icon" id="kPlay"></button><button class="k-icon" id="kHide" aria-label="Hide the panel" aria-pressed="false" title="Hide the panel (H)">${svg('eye')}</button><button class="k-icon" id="kMenu" aria-label="More simulations" aria-expanded="false" aria-controls="kList" title="More simulations">${svg('menu')}</button>`;
+    const play = $('#kPlay'), hide = $('#kHide'), menu = $('#kMenu');
+    lp.onChange(p => { play.innerHTML = svg(p ? 'pause' : 'play'); play.setAttribute('aria-label', p ? 'Pause' : 'Play'); play.title = (p ? 'Pause' : 'Play') + ' (Space)'; });
+    let hid = false; const gate = pace(); play.onclick = lp.toggle;
+    hide.onclick = () => { hid = !hid; hide.setAttribute('aria-pressed', hid); hide.setAttribute('aria-label', hid ? 'Show the panel' : 'Hide the panel'); gate(() => { if (document.body.classList.contains('k-hide') === hid) return; document.body.classList.toggle('k-hide', hid); scrollTo(0, 0); dispatchEvent(new Event('resize')); lp.redraw(); }); };
+    const stage = $('.k-stage'), deep = () => document.body.classList.toggle('k-scrolled', scrollY > (stage && getComputedStyle(stage).position === 'sticky' ? stage.offsetHeight - 90 : 12)); addEventListener('scroll', deep, { passive: true }); deep();
+    const nav = document.createElement('nav'); nav.className = 'k-menu'; nav.id = 'kList'; nav.hidden = true; nav.setAttribute('aria-label', 'More simulations');
+    nav.innerHTML = SIMS.map(([r, n, d]) => `<a href="https://lilrobodue.github.io/${r}/"${r === current ? ' aria-current="page"' : ''}><b>${n}</b><span>${d}</span></a>`).join('') + '<hr><a href="https://aetheria432.com"><b>Aetheria</b><span>The music player these belong to</span></a>'; document.body.append(nav);
+    const open = v => { nav.hidden = !v; menu.setAttribute('aria-expanded', v); if (v) $('a', nav).focus(); };
+    menu.onclick = () => open(nav.hidden); document.addEventListener('pointerdown', e => { if (!nav.hidden && !nav.contains(e.target) && !menu.contains(e.target)) open(false); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !nav.hidden) { open(false); menu.focus(); return; }
+      const t = e.target, typing = t.isContentEditable || /^(SELECT|TEXTAREA)$/.test(t.tagName) || (t.tagName === 'INPUT' && t.type !== 'range');
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing) return;
+      if (e.key === 'h' || e.key === 'H') hide.click();
+      else if (e.key === ' ' && (!/^(BUTTON|A|SUMMARY)$/.test(t.tagName) || t.getAttribute('aria-checked') === 'true')) { e.preventDefault(); spaced = true; lp.toggle(); } // on a slider or a choice already made too; other buttons, links and folds keep their own Space
+    });
+    let spaced = false; document.addEventListener('keyup', e => { if (e.key === ' ' && spaced) { spaced = false; e.preventDefault(); } }); // Firefox would press the button on the way up
+  }
+  return { $, $$, reduced, coarse, H, E_CHARGE, clamp, lerp, smooth, sci, sup, rng, loop, sizer, plot, gl, program, vao, sphere, m4, orbit, covered, pace, seg, range, hash, chrome };
+})();
+</script>
+<script>
+'use strict';
+/* ---- 1. The simulated heart: breath -> heart rate -> beats -> every number on the page ----
+   Heart rate = resting rate + swing with the breath + slow wander + small irregularities (all smooth, all seeded).
+   Beats come from an integral pulse frequency modulation (IPFM) model: add up heart rate / 60 over time; each whole number is a beat.
+   Everything after that (trace, SDNN, RMSSD, spectrum, coherence) is measured from the beat times alone. */
+const Engine = (() => {
+  const TAU = Math.PI * 2, STEP = 1 / 16, WIN = 256, AHEAD = 4, RING = 8192, MASK = RING - 1;
+  /* How far the heart rate swings with the breath (beats a minute, lowest to highest), as a damped resonator:
+     swing = S0 sqrt(1 + r^2) / sqrt((1 - r^2)^2 + (r / Q)^2), r = breathing rate / natural rate.
+     S0 and Q are chosen so the peak is about 19 a minute and the fall above it is about 1/f, as Hirsch and Bishop measured (1981). */
+  const S0 = 8, Q = 1.7, RP = Math.sqrt(Math.sqrt(4 - 1 / (Q * Q)) - 1);
+  const swing = (perMin, own) => { const r = perMin / own * RP, x = r * r; return S0 * Math.sqrt(1 + x) / Math.hypot(1 - x, r / Q); };
+  /* In step with the breath at the heart's own rate, trailing it when faster, leading it when slower. */
+  const lag = (perMin, own) => Math.atan(Q * (perMin / own - own / perMin));
+
+  const bank = (seed, n, lo, hi, tilt) => { // n smooth waves between lo and hi Hz with a total spread (SD) of 1
+    const r = Kit.rng(seed), w = new Float64Array(n), p = new Float64Array(n), a = new Float64Array(n); let s = 0;
+    for (let i = 0; i < n; i++) { const f = lo * Math.pow(hi / lo, (i + .15 + .7 * r()) / n); w[i] = f * TAU; p[i] = r() * TAU; a[i] = Math.pow(f, tilt) * (.7 + .6 * r()); s += a[i] * a[i] / 2; }
+    for (let i = 0; i < n; i++) a[i] /= Math.sqrt(s);
+    return t => { let v = 0; for (let i = 0; i < n; i++) v += a[i] * Math.sin(w[i] * t + p[i]); return v; };
+  };
+  const wander = bank(432, 9, .0045, .034, -.6), rough = bank(174, 42, .042, .5, .5), uneven = bank(396, 7, .012, .16, 0), depthy = bank(528, 5, .02, .12, 0), slow = bank(639, 9, .078, .118, 0);
+
+  const P = { bpm: 72, breath: 6, own: 6, depth: 1, wander: 1, mayer: .3, rough: .5, uneven: .01 };
+  const phi = new Float64Array(RING), sum = new Float64Array(RING); // breath phase and beat count at each step
+  const beats = new Float64Array(2048); let b0 = 0, b1 = 0, head = 0;
+
+  const HRMAX = 114; // the picture must never pulse more than twice a second
+  const rate = (t, ph, s, lg) => Kit.clamp(P.bpm - .5 * s * P.depth * (1 + P.uneven * .9 * depthy(t)) * Math.cos(ph - lg) + P.wander * wander(t) + P.mayer * slow(t) + P.rough * rough(t), 38, HRMAX);
+  const breathHz = t => P.breath / 60 * Math.max(.35, 1 + P.uneven * uneven(t));
+
+  function walk(from, to) { // fills phi and sum from step `from` toward step `to`, in either direction
+    const d = to > from ? 1 : -1, s = swing(P.breath, P.own), lg = lag(P.breath, P.own); let ph = phi[from & MASK], c = sum[from & MASK];
+    for (let n = from; n !== to; n += d) {
+      const tm = (n + d * .5) * STEP, ph2 = ph + d * TAU * breathHz(tm) * STEP;
+      c += d * rate(tm, (ph + ph2) / 2, s, lg) / 60 * STEP; ph = ph2; phi[(n + d) & MASK] = ph; sum[(n + d) & MASK] = c;
     }
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-    
-    // Generate spectrum bars
-    function generateSpectrum() {
-      const container = document.getElementById('spectrumBars');
-      container.innerHTML = '';
-      for (let i = 0; i < 30; i++) {
-        const bar = document.createElement('div');
-        bar.className = 'spectrum-bar';
-        bar.id = `bar-${i}`;
-        container.appendChild(bar);
-      }
+  }
+  function collect(from, to) { for (let n = from; n < to; n++) { const a = sum[n & MASK], b = sum[(n + 1) & MASK], k = Math.floor(b); if (k > Math.floor(a)) { if (b1 === beats.length) { beats.copyWithin(0, b0, b1); b1 -= b0; b0 = 0; } beats[b1++] = (n + (k - a) / (b - a)) * STEP; } } }
+
+  const api = {
+    P, WIN, beats, swing, lag, get b0() { return b0; }, get b1() { return b1; },
+    /** Rebuild the last minutes of beats with the present settings; the beat and breath under way carry on unbroken. Given a breath phase, the breath takes it up instead. */
+    rebuild(now, ph) {
+      const n = Math.floor(now / STEP), lo = n - (WIN + 6) / STEP, hi = n + AHEAD / STEP;
+      if (!head) { phi[n & MASK] = 0; sum[n & MASK] = .5; } if (ph !== undefined) phi[n & MASK] = ph;
+      walk(n, lo); walk(n, hi); b0 = b1 = 0; collect(lo, hi); head = hi;
+    },
+    advance(now) { const hi = Math.floor(now / STEP) + AHEAD / STEP; if (hi > head) { walk(head, hi); collect(head, hi); head = hi; } while (beats[b0] < now - WIN - 5) b0++; },
+    /** Breath phase at time t: 0 = lungs empty, pi = full. */
+    breath(t) { const x = t / STEP, n = Math.floor(x), f = x - n; return phi[n & MASK] * (1 - f) + phi[(n + 1) & MASK] * f; },
+    /** Index of the last beat at or before t. */
+    last(t) { let i = b1 - 1; while (i > b0 && beats[i] > t) i--; return i; },
+  };
+
+  /* ---- measuring the beats ---- */
+  const N = 1024, FS = 4, DF = FS / N, HALF = N / 2, TOP = .26, WIDE = .03; // the range searched for the main peak ends at TOP; the window around a peak is WIDE
+  const re = new Float64Array(N), im = new Float64Array(N), hann = new Float64Array(N), psd = new Float32Array(HALF); let W2 = 0;
+  for (let i = 0; i < N; i++) { hann[i] = .5 - .5 * Math.cos(TAU * (i + .5) / N); W2 += hann[i] * hann[i]; }
+  const cosT = new Float64Array(HALF), sinT = new Float64Array(HALF); for (let i = 0; i < HALF; i++) { cosT[i] = Math.cos(TAU * i / N); sinT[i] = -Math.sin(TAU * i / N); }
+  function fft() {
+    for (let i = 1, j = 0; i < N; i++) { let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let L = 2; L <= N; L <<= 1) { const h = L >> 1, st = N / L; for (let i = 0; i < N; i += L) for (let k = 0; k < h; k++) { const c = cosT[k * st], s = sinT[k * st], a = i + k, b = a + h, x = re[b] * c - im[b] * s, y = re[b] * s + im[b] * c; re[b] = re[a] - x; im[b] = im[a] - y; re[a] += x; im[a] += y; } }
+  }
+  /** Power (ms squared) between two frequencies, counting part bins. */
+  const power = (lo, hi) => { let s = 0; for (let i = 1; i < HALF; i++) { const a = Math.max(lo, (i - .5) * DF), b = Math.min(hi, (i + .5) * DF); if (b > a) s += psd[i] * (b - a); } return s; };
+  const M = { DF, HALF, psd, power, n: 0, hr: 0, sdnn: 0, rmssd: 0, sd1: 0, sd2: 0, swing: 0, peakHz: 0, peakP: 0, total: 0, share: 0, ratio: 0, topHz: 0, topShare: 0, out: false, level: 'low', vlf: 0, lf: 0, hf: 0 };
+
+  /** Smooth interval curve (cubic through the beats), so it can be read at even times. i = index of the beat at or before t. */
+  const at = (t, i) => {
+    const t0 = beats[i], t1 = beats[i + 1], y0 = t0 - beats[i - 1], y1 = t1 - t0, h = t1 - t0, y2 = beats[i + 2] - t1, ym = beats[i - 1] - beats[i - 2];
+    const m0 = (y1 - ym) / (t1 - beats[i - 1]), m1 = (y2 - y0) / (beats[i + 2] - t0), x = (t - t0) / h, x2 = x * x, x3 = x2 * x;
+    return (2 * x3 - 3 * x2 + 1) * y0 + (x3 - 2 * x2 + x) * h * m0 + (3 * x2 - 2 * x3) * y1 + (x3 - x2) * h * m1;
+  };
+  api.at = at;
+  /** The same curve in one go: out[0..n] = the heart rate (beats a minute) at n + 1 even times from t0, dt apart. The sums stand here in full so that no number is made and thrown away for each point. */
+  api.fill = (out, t0, dt, n) => {
+    let k = api.last(t0), t1 = -1, a = 0, y0 = 0, y1 = 0, m0 = 0, m1 = 0, h = 1;
+    for (let i = 0; i <= n; i++) {
+      const t = t0 + dt * i; if (t >= t1 || !i) { while (beats[k + 1] <= t) k++; a = beats[k]; t1 = beats[k + 1]; h = t1 - a; y0 = a - beats[k - 1]; y1 = h; m0 = (y1 - (beats[k - 1] - beats[k - 2])) / (t1 - beats[k - 1]) * h; m1 = (beats[k + 2] - t1 - y0) / (beats[k + 2] - a) * h; }
+      const x = (t - a) / h, x2 = x * x, x3 = x2 * x; out[i] = 60 / ((2 * x3 - 3 * x2 + 1) * y0 + (x3 - 2 * x2 + x) * m0 + (3 * x2 - 2 * x3) * y1 + (x3 - x2) * m1);
     }
-    generateSpectrum();
-    
-    function drawHRV() {
-      const w = canvas.offsetWidth;
-      const h = canvas.offsetHeight;
-      const midY = h / 2;
-      const state = states[currentState];
-      
-      ctx.clearRect(0, 0, w, h);
-      
-      // Grid lines
-      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-      ctx.lineWidth = 1;
-      for (let y = 0; y < h; y += 25) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-      
-      // Draw HRV waveform
-      ctx.strokeStyle = state.heartColor;
-      ctx.lineWidth = 3;
-      ctx.shadowColor = state.heartGlow;
-      ctx.shadowBlur = 15;
-      ctx.beginPath();
-      
-      const baseAmplitude = 40;
-      
-      for (let x = 0; x < w; x++) {
-        let y;
-        const t = (x + waveOffset) * 0.02;
-        
-        switch (state.waveType) {
-          case 'sine':
-            // Clean coherent sine wave
-            y = midY + Math.sin(t) * baseAmplitude;
-            break;
-          case 'neutral':
-            // Slightly irregular
-            y = midY + Math.sin(t) * baseAmplitude * 0.7 + 
-                Math.sin(t * 2.3) * 10 + 
-                Math.sin(t * 0.7) * 8;
-            break;
-          case 'stressed':
-            // Irregular, jerky
-            y = midY + Math.sin(t) * baseAmplitude * 0.5 + 
-                Math.sin(t * 3.7) * 15 + 
-                Math.sin(t * 1.3) * 12 +
-                (Math.random() - 0.5) * 8;
-            break;
-          case 'chaotic':
-            // Completely erratic
-            y = midY + Math.sin(t * 0.5) * baseAmplitude * 0.3 + 
-                Math.sin(t * 4.1) * 20 + 
-                Math.sin(t * 2.7) * 15 +
-                Math.sin(t * 6.3) * 10 +
-                (Math.random() - 0.5) * 20;
-            break;
-        }
-        
-        if (x === 0) {
-          ctx.moveTo(x, y);
-        } else {
-          ctx.lineTo(x, y);
-        }
-      }
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-      
-      // Update wave offset
-      waveOffset += 2;
-      
-      // Update spectrum bars
-      updateSpectrum();
-      
-      animationFrame = requestAnimationFrame(drawHRV);
+  };
+  /** Where the top of a peak lies, to a fraction of a bin. */
+  const crown = pk => { const l = Math.log(psd[pk - 1] + 1e-9), c = Math.log(psd[pk] + 1e-9), r = Math.log(psd[pk + 1] + 1e-9), den = l - 2 * c + r; return (pk + (den < -1e-9 ? Kit.clamp(.5 * (l - r) / den, -.5, .5) : 0)) * DF; };
+  /** The highest peak whose top lies between lo and hi, to three decimals. A peak has less power on both sides, so the flank of a wave just outside does not pass for one. */
+  const tallest = (lo, hi) => { let pk = 0; for (let i = Math.ceil(lo / DF); i * DF <= hi + DF; i++) if (psd[i] >= psd[i - 1] && psd[i] > psd[i + 1] && (!pk || psd[i] > psd[pk]) && crown(i) < hi + .0005) pk = i; if (!pk) { pk = Math.ceil(lo / DF); for (let i = pk; i * DF <= hi; i++) if (psd[i] > psd[pk]) pk = i; } return crown(pk); };
+
+  api.measure = now => {
+    // the plain statistics of the intervals between beats
+    let i0 = b0 + 1; while (beats[i0 - 1] < now - WIN) i0++; const i1 = api.last(now); let n = 0, m = 0;
+    for (let i = i0; i <= i1; i++) { m += beats[i] - beats[i - 1]; n++; } m /= n;
+    let v = 0, d2 = 0; for (let i = i0; i <= i1; i++) { const r = beats[i] - beats[i - 1]; v += (r - m) * (r - m); if (i > i0) { const d = r - (beats[i - 1] - beats[i - 2]); d2 += d * d; } }
+    M.n = n + 1; M.hr = 60 / m; M.sdnn = Math.sqrt(v / (n - 1)) * 1000; M.rmssd = Math.sqrt(d2 / (n - 1)) * 1000;
+    M.sd1 = M.rmssd / Math.SQRT2; M.sd2 = Math.sqrt(Math.max(0, 2 * M.sdnn * M.sdnn - M.sd1 * M.sd1));
+    // lowest to highest heart rate within each breath of the last 64 s, averaged
+    let cyc = NaN, lo = 0, hi = 0, s = 0, k = 0; for (let i = i1; i >= i0 && beats[i] > now - 64; i--) { const r = 60 / (beats[i] - beats[i - 1]), c = Math.floor(api.breath(beats[i]) / TAU); if (c !== cyc) { if (cyc === cyc) { s += hi - lo; k++; } cyc = c; lo = hi = r; } lo = Math.min(lo, r); hi = Math.max(hi, r); } M.swing = k > 1 ? s / k : hi - lo;
+    // the spectrum: intervals read at 4 Hz over 256 s, trend removed, Hann window, FFT
+    const end = beats[i1 - 1], start = end - N / FS; let j = b0 + 2; let sy = 0, sxy = 0; const mid = (N - 1) / 2;
+    for (let i = 0; i < N; i++) { const t = start + (i + 1) / FS; while (beats[j + 1] < t) j++; const y = at(t, j) * 1000; re[i] = y; im[i] = 0; sy += y; sxy += y * (i - mid); }
+    const mean = sy / N, slope = sxy / (N * (N * N - 1) / 12); for (let i = 0; i < N; i++) re[i] = (re[i] - mean - slope * (i - mid)) * hann[i];
+    fft(); for (let i = 0; i < HALF; i++) psd[i] = i ? 2 * (re[i] * re[i] + im[i] * im[i]) / (FS * W2) : 0;
+    /* One decision, and the number, the word, the sentence and the picture all follow it. When the tallest wave is the breath's and tops out above the range, none of it counts:
+       not its shoulder either, which reaches down below 0.26 Hz. The main peak is then looked for at least one window's width below that wave. */
+    M.total = power(0, FS / 2); M.topHz = tallest(.04, .45); M.topShare = power(M.topHz - WIDE / 2, M.topHz + WIDE / 2) / M.total;
+    M.out = M.topHz >= TOP + .0005 && Math.abs(M.topHz - P.breath / 60) < .06 && M.topShare > (M.out ? .08 : .12);
+    // HeartMath's coherence ratio: the highest peak between 0.04 and 0.26 Hz, the power in a 0.03 Hz window around it, against all the rest
+    M.peakHz = tallest(.04, M.out ? Math.min(TOP, M.topHz - WIDE) : TOP); M.peakP = power(M.peakHz - WIDE / 2, M.peakHz + WIDE / 2);
+    M.share = M.peakP / M.total; M.ratio = M.peakP / Math.max(1e-9, M.total - M.peakP); M.level = M.ratio >= 3 ? 'high' : M.ratio >= .3 ? 'medium' : 'low';
+    M.vlf = power(.0033, .04); M.lf = power(.04, .15); M.hf = power(.15, .4); return M;
+  };
+  api.M = M; return api;
+})();
+/* The four states set three things: the resting rate, the breathing rate and how restless the rhythm is (0 to 100). */
+const STATES = { coherent: { bpm: 72, breath: 6, rest: 8 }, neutral: { bpm: 68, breath: 13, rest: 35 }, stressed: { bpm: 82, breath: 17, rest: 65 }, chaotic: { bpm: 95, breath: 19, rest: 100 } };
+const REST = [[0, 1, .7, .2, .4, 0], [8, 1, 1.2, .3, .9, .015], [35, .95, 1.8, .9, 1.0, .07], [65, .75, 1.9, 1.1, 1.9, .2], [100, .7, 1.7, .9, 3.6, .5]]; // [restlessness, breath depth, slow wander, 10-second waves, irregularity, uneven breathing]
+const setRest = r => { let i = 1; while (i < REST.length - 1 && REST[i][0] < r) i++; const a = REST[i - 1], b = REST[i], u = Kit.clamp((r - a[0]) / (b[0] - a[0]), 0, 1), v = k => Kit.lerp(a[k], b[k], u); Object.assign(Engine.P, { depth: v(1), wander: v(2), mayer: v(3), rough: v(4), uneven: v(5) }); };
+
+/* ---- 2. The heart's shape: rounded solids blended together, turned into one smooth surface (surface nets) at load ----
+   Seen from the front: the body's left side is on the viewer's right. x right, y up, z toward the viewer. */
+function buildHeart(h, seed = 144) {
+  const LO = [-1.12, -1.3, -1.06], HI = [1.12, 1.78, .92], nx = Math.ceil((HI[0] - LO[0]) / h) + 1, ny = Math.ceil((HI[1] - LO[1]) / h) + 1, nz = Math.ceil((HI[2] - LO[2]) / h) + 1, sy = nx, sz = nx * ny;
+  const mag = (a, b, c) => Math.sqrt(a * a + b * b + c * c), smin = (a, b, k) => { const t = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - t * t * k * .25; };
+  const cone = (x, y, z, c) => { // a straight tube whose radius runs from c[6] to c[7]
+    const dx = c[3] - c[0], dy = c[4] - c[1], dz = c[5] - c[2], px = x - c[0], py = y - c[1], pz = z - c[2]; let t = (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz); t = t < 0 ? 0 : t > 1 ? 1 : t;
+    return mag(px - dx * t, py - dy * t, pz - dz * t) - (c[6] + (c[7] - c[6]) * t); };
+  const egg = (x, y, z, c) => { const a = (x - c[0]) / c[3], b = (y - c[1]) / c[4], d = (z - c[2]) / c[5], k = mag(a, b, d), k2 = mag(a / c[3], b / c[4], d / c[5]); return k2 < 1e-6 ? -Math.min(c[3], c[4], c[5]) : k * (k - 1) / k2; };
+  // a curved tube: points [x,y,z,radius] joined by a smooth curve, cut into short straight tubes
+  const tube = (pts, n = 5) => { const o = []; let q = null; for (let i = 0; i < pts.length - 1; i++) { const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)]; for (let j = i ? 1 : 0; j <= n; j++) { const t = j / n, v = b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)); if (q) o.push([q[0], q[1], q[2], v[0], v[1], v[2], q[3], v[3]]); q = v; } } return o; };
+  const many = (x, y, z, l) => { let d = 9; for (let i = 0; i < l.length; i++) { const e = cone(x, y, z, l[i]); if (e < d) d = e; } return d; };
+
+  const LV = [[.10, .06, -.12, .30, -.46, .03, .53, .45], [.30, -.46, .03, .45, -.88, .19, .45, .235]], RV = [[-.32, .0, .16, -.04, -.5, .28, .42, .33], [-.04, -.5, .28, .35, -.88, .24, .34, .215]], OUT = [-.16, .1, .3, .1, .47, .34, .27, .19];
+  const RA = [-.6, .34, -.1, .33, .42, .35], RAA = [-.52, .58, .08, -.2, .62, .33, .17, .07], LA = [.16, .4, -.46, .5, .33, .33], LAA = [.46, .46, -.22, .5, .34, .2, .17, .07];
+  /* A cut end needs a thin wall and a round lip, finer than the grid can carry. So the surface of each open tube is cut a little short, and a turned sleeve finishes it. */
+  const cuts = [], open = (l, kind) => { const e = l[l.length - 1]; let k = l.length - 1; while (k > 1 && mag(e[3] - l[k][0], e[4] - l[k][1], e[5] - l[k][2]) < 2 * e[7]) k--; cuts.push({ line: [...l.slice(k - 1).map(c => [c[0], c[1], c[2], c[6]]), [e[3], e[4], e[5], e[7]]], own: l, kind }); return l; }; // kind: 0 aorta, 1 pulmonary artery, 2 vena cava, 3 pulmonary vein
+  const aorta = open(tube([[0, .3, .02, .18], [-.1, .72, .1, .19], [-.09, 1.06, .02, .185], [.1, 1.29, -.16, .17], [.32, 1.16, -.38, .155], [.4, .82, -.56, .145], [.4, .35, -.76, .14], [.39, -.1, -.84, .135]]), 0);
+  const arch = [...open(tube([[-.03, 1.2, -.05, .085], [-.12, 1.42, -.03, .078], [-.17, 1.66, .0, .078]], 3), 0), ...open(tube([[.11, 1.35, -.17, .06], [.1, 1.52, -.15, .056], [.12, 1.7, -.13, .056]], 3), 0), ...open(tube([[.24, 1.28, -.29, .065], [.31, 1.46, -.3, .06], [.4, 1.64, -.3, .06]], 3), 0)];
+  const pulm = [...tube([[.08, .42, .35, .19], [.17, .7, .3, .175], [.23, .93, .1, .165], [.25, 1.0, -.1, .14]]), ...open(tube([[.24, .98, -.08, .14], [.5, 1.02, -.24, .13], [.86, .98, -.34, .115]]), 1), ...open(tube([[.24, .97, -.1, .14], [-.12, .93, -.27, .13], [-.5, .93, -.32, .125], [-.9, .9, -.34, .11]]), 1)];
+  const cava = [...open(tube([[-.56, .55, -.12, .15], [-.5, .98, -.08, .14], [-.45, 1.5, -.04, .135]]), 2), ...open(tube([[-.62, .12, -.2, .15], [-.62, -.3, -.3, .145], [-.6, -.72, -.36, .14]]), 2)];
+  const veins = [[[-.15, .47, -.55, .1], [-.55, .56, -.6, .08], [-.95, .6, -.62, .075]], [[-.15, .32, -.55, .1], [-.55, .28, -.62, .08], [-.93, .2, -.66, .075]], [[.5, .48, -.52, .1], [.8, .6, -.58, .08], [1.02, .7, -.6, .075]], [[.5, .33, -.52, .1], [.8, .34, -.6, .08], [1.04, .32, -.64, .075]]].flatMap(p => open(tube(p, 3), 3));
+
+  const dLV = (x, y, z) => smin(cone(x, y, z, LV[0]), cone(x, y, z, LV[1]), .16), dRV = (x, y, z) => smin(smin(cone(x, y, z, RV[0]), cone(x, y, z, RV[1]), .16), cone(x, y, z, OUT), .16);
+  const dRA = (x, y, z) => smin(egg(x, y, z, RA), cone(x, y, z, RAA), .08), dLA = (x, y, z) => smin(egg(x, y, z, LA), cone(x, y, z, LAA), .08);
+  const ALL = [aorta, pulm, arch, cava, veins], KS = [.045, .045, .05, .07, .06];
+  const body = (x, y, z, L) => { // L: the tubes worth testing here
+    let d = smin(smin(dLV(x, y, z), dRV(x, y, z), y > -.5 ? .07 : Math.min(.24, .07 + (-.5 - y) * .5)), smin(dRA(x, y, z), dLA(x, y, z), .06), .05);
+    for (let i = 0; i < 5; i++) if (L[i].length) d = smin(d, many(x, y, z, L[i]), KS[i]);
+    return d;
+  };
+  const around = (x, y, z, r) => ALL.map(l => l.filter(c => cone(x, y, z, c) < r));
+
+  // coarse pass everywhere, fine pass only near the surface
+  const F = new Float32Array(sz * nz), S = 4, cx = Math.ceil((nx - 1) / S) + 1, cy = Math.ceil((ny - 1) / S) + 1, cz = Math.ceil((nz - 1) / S) + 1, C = new Float32Array(cx * cy * cz);
+  for (let k = 0, i = 0; k < cz; k++) for (let j = 0; j < cy; j++) for (let l = 0; l < cx; l++) C[i++] = body(LO[0] + l * S * h, LO[1] + j * S * h, LO[2] + k * S * h, ALL);
+  const near = S * h * 1.8;
+  for (let k = 0; k < cz - 1; k++) for (let j = 0; j < cy - 1; j++) for (let l = 0; l < cx - 1; l++) {
+    const o = l + cx * (j + cy * k), c = [C[o], C[o + 1], C[o + cx], C[o + cx + 1], C[o + cx * cy], C[o + cx * cy + 1], C[o + cx * cy + cx], C[o + cx * cy + cx + 1]]; let fine = false; for (const v of c) if (Math.abs(v) < near) fine = true; const H2 = S * h / 2, L = fine && around(LO[0] + l * S * h + H2, LO[1] + j * S * h + H2, LO[2] + k * S * h + H2, S * h * 2.7 + .08);
+    for (let c2 = 0; c2 < S; c2++) for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) { const X = l * S + a, Y = j * S + b, Z = k * S + c2; if (X >= nx || Y >= ny || Z >= nz) continue; const u = a / S, v = b / S, w = c2 / S;
+      F[X + sy * Y + sz * Z] = fine ? body(LO[0] + X * h, LO[1] + Y * h, LO[2] + Z * h, L) : ((c[0] * (1 - u) + c[1] * u) * (1 - v) + (c[2] * (1 - u) + c[3] * u) * v) * (1 - w) + ((c[4] * (1 - u) + c[5] * u) * (1 - v) + (c[6] * (1 - u) + c[7] * u) * v) * w; }
+  }
+  const samp = (G, x, y, z) => { x = Math.min(nx - 1.001, Math.max(0, (x - LO[0]) / h)); y = Math.min(ny - 1.001, Math.max(0, (y - LO[1]) / h)); z = Math.min(nz - 1.001, Math.max(0, (z - LO[2]) / h)); const i = x | 0, j = y | 0, k = z | 0, u = x - i, v = y - j, w = z - k, o = i + sy * j + sz * k;
+    return ((G[o] * (1 - u) + G[o + 1] * u) * (1 - v) + (G[o + sy] * (1 - u) + G[o + sy + 1] * u) * v) * (1 - w) + ((G[o + sz] * (1 - u) + G[o + sz + 1] * u) * (1 - v) + (G[o + sz + sy] * (1 - u) + G[o + sz + sy + 1] * u) * v) * w; };
+  const grad = (G, x, y, z, e) => { const a = samp(G, x + e, y, z) - samp(G, x - e, y, z), b = samp(G, x, y + e, z) - samp(G, x, y - e, z), c = samp(G, x, y, z + e) - samp(G, x, y, z - e), l = mag(a, b, c) || 1; return [a / l, b / l, c / l]; };
+
+  /* coronary arteries: walk over the surface along the grooves between the chambers, sending side branches over the muscle */
+  const V = new Float32Array(F.length).fill(.3), R = Kit.rng(seed), segs = [];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = mag(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const land = p => { for (let i = 0; i < 4; i++) { const g = grad(F, p[0], p[1], p[2], h), d = samp(F, p[0], p[1], p[2]); p = [p[0] - g[0] * d, p[1] - g[1] * d, p[2] - g[2] * d]; } return p; };
+  const APEX = [.5, -1.1, .22], ST = .035;
+  function walk(p, dir, len, r0, r1, groove, depth) {
+    p = land(p); let q = p, bend = (R() - .5) * .16, since = R() * .12; const n = Math.round(len / ST), mine = segs.length;
+    for (let i = 0; i < n; i++) {
+      const g = grad(F, p[0], p[1], p[2], h * 1.5); let d;
+      if (groove) { const f = (x, y, z) => groove[0](x, y, z) - groove[1](x, y, z), e = .02, v = f(...p), G = unit([f(p[0] + e, p[1], p[2]) - f(p[0] - e, p[1], p[2]), f(p[0], p[1] + e, p[2]) - f(p[0], p[1] - e, p[2]), f(p[0], p[1], p[2] + e) - f(p[0], p[1], p[2] - e)]); let t = unit(cross(g, G)); if (dot(t, dir) < 0) t = t.map(a => -a); const w = Math.sin(i * .55 + n) * .16; d = t.map((a, k) => a - G[k] * Kit.clamp(v * 7, -.8, .8) + G[k] * w); }
+      else { bend += (R() - .5) * .2; bend *= .8; const s = cross(g, dir), a = unit(APEX.map((v, k) => v - p[k])); d = dir.map((v, k) => v + s[k] * bend + a[k] * .035); }
+      const m = dot(d, g); d = unit(d.map((v, k) => v - g[k] * m)); q = land([p[0] + d[0] * ST, p[1] + d[1] * ST, p[2] + d[2] * ST]); if (mag(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < ST * .3) break;
+      const tip = mag(q[0] - APEX[0], q[1] - APEX[1], q[2] - APEX[2]); if (groove && tip < .4) { walk(q, d, .36, Kit.lerp(r0, r1, i / n), .006, null, 4); break; } if (tip < (depth === 4 ? .07 : .3) || (q[1] > .5 && !groove) || many(q[0], q[1], q[2], cava) < .02) break; if (!groove && depth < 4 && i > 3 && segs.some((c, j) => j < mine && cone(q[0], q[1], q[2], c) < .05)) break; const t = i / n, a = Kit.lerp(r0, r1, t), b = Kit.lerp(r0, r1, (i + 1) / n); segs.push([p[0], p[1], p[2], q[0], q[1], q[2], a, b]);
+      since += ST; if (depth < 3 && tip > .42 && since > (groove ? .15 : .12) + R() * .05 && i > 2 && i < n - 2) { since = 0; const s = cross(g, d), sg = (groove ? (segs.length & 1 ? 1 : -1) : (R() < .5 ? 1 : -1)); const an = .6 + R() * .4; walk(q, unit(d.map((v, k) => v * Math.cos(an) + s[k] * sg * Math.sin(an))), (groove ? .55 + R() * .5 : .2 + R() * .3), a * .62, .005, null, depth + 1); }
+      p = q; dir = d;
     }
-    
-    function updateSpectrum() {
-      const state = states[currentState];
-      const [vlf, lf, hf] = state.spectrum;
-      
-      for (let i = 0; i < 30; i++) {
-        const bar = document.getElementById(`bar-${i}`);
-        let height;
-        let color1, color2;
-        
-        if (i < 8) {
-          // VLF range
-          height = vlf * (0.5 + Math.random() * 0.5) * (1 - i * 0.05);
-          color1 = '#9966ff';
-          color2 = '#aa88ff';
-        } else if (i < 18) {
-          // LF range (0.1 Hz peak should be here for coherent)
-          const peakDistance = Math.abs(i - 12);
-          const peakMultiplier = currentState === 'coherent' ? 
-            Math.max(0.3, 1 - peakDistance * 0.15) : 0.7;
-          height = lf * peakMultiplier * (0.7 + Math.random() * 0.3);
-          color1 = '#64ffc8';
-          color2 = '#88ffdd';
-        } else {
-          // HF range
-          height = hf * (0.5 + Math.random() * 0.5) * (1 - (i - 20) * 0.08);
-          color1 = '#ff8a80';
-          color2 = '#ffab91';
-        }
-        
-        bar.style.height = `${Math.max(5, height)}%`;
-        bar.style.setProperty('--bar-color-1', color1);
-        bar.style.setProperty('--bar-color-2', color2);
-      }
-    }
-    
-    function setState(stateName, e) {
-      currentState = stateName;
-      const state = states[stateName];
-      
-      // Update buttons
-      document.querySelectorAll('.state-btn').forEach(btn => btn.classList.remove('active'));
-      if (e) e.target.closest('.state-btn').classList.add('active');
-      else document.querySelector(`.state-btn.${stateName}`).classList.add('active');
-      
-      // Update CSS variables
-      const root = document.documentElement.style;
-      const heartPeriod = 60 / state.bpm;
-      
-      root.setProperty('--heart-period', `${heartPeriod}s`);
-      root.setProperty('--heart-color', state.heartColor);
-      root.setProperty('--heart-glow', state.heartGlow);
-      root.setProperty('--field-color', state.fieldColor);
-      root.setProperty('--field-opacity', state.fieldOpacity);
-      root.setProperty('--coherence-color', state.coherenceColor);
-      root.setProperty('--coherence-border', state.coherenceBorder);
-      
-      // Update displays
-      document.getElementById('bpmDisplay').textContent = `${state.bpm} BPM`;
-      document.getElementById('coherenceValue').textContent = `${state.coherence}%`;
-      document.getElementById('coherenceState').textContent = state.name;
-      document.getElementById('hrvLabel').textContent = state.hrvLabel;
-      
-      // Calculations
-      const h = 6.626e-34;
-      const energy = h * state.freq;
-      
-      document.getElementById('calcFreq').textContent = `${state.freq} Hz`;
-      document.getElementById('calcEnergy').textContent = `${energy.toExponential(2)} J`;
-      document.getElementById('calcBPM').textContent = `${state.bpm} BPM`;
-      document.getElementById('calcPattern').textContent = state.pattern;
-    }
-    
-    // Initialize
-    setState('coherent');
-    drawHRV();
-  </script>
+  }
+  walk([.27, .27, .3], [.2, -1, .2], 1.75, .029, .012, [dLV, dRV], 1);      // down the front, between the two ventricles
+  walk([-.3, .38, .36], [-.7, -.5, 0], 1.7, .028, .013, [dRV, dRA], 1);     // round the right side
+  walk([.42, .22, .16], [.8, -.1, -.4], 1.35, .027, .012, [dLV, dLA], 1);   // round the left side
+  for (const s of segs) { const pad = .1, a = [0, 1, 2].map(i => Math.max(0, Math.floor((Math.min(s[i], s[i + 3]) - pad - LO[i]) / h))), b = [0, 1, 2].map(i => Math.min([nx, ny, nz][i] - 1, Math.ceil((Math.max(s[i], s[i + 3]) + pad - LO[i]) / h)));
+    for (let k = a[2]; k <= b[2]; k++) for (let j = a[1]; j <= b[1]; j++) for (let i = a[0]; i <= b[0]; i++) { const o = i + sy * j + sz * k, d = cone(LO[0] + i * h, LO[1] + j * h, LO[2] + k * h, s); if (d < V[o]) V[o] = d; } }
+  const G = new Float32Array(F.length); for (let i = 0; i < G.length; i++) G[i] = V[i] < .2 ? smin(F[i], V[i] + .004, .02) : F[i];
+  for (const c of cuts) { const [p, a, b] = c.line, e = c.line[c.line.length - 1], w = unit([b[0] - p[0], b[1] - p[1], b[2] - p[2]]), rest = ALL.map(l => l.filter(t => !c.own.includes(t))), lo = [0, 1, 2].map(i => Math.max(0, Math.floor((Math.min(a[i], e[i]) - .3 - LO[i]) / h))), hi = [0, 1, 2].map(i => Math.min([nx, ny, nz][i] - 1, Math.ceil((Math.max(a[i], e[i]) + .3 - LO[i]) / h)));
+    for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) for (let i = lo[0]; i <= hi[0]; i++) { const x = LO[0] + i * h - a[0], y = LO[1] + j * h - a[1], z = LO[2] + k * h - a[2], s = x * w[0] + y * w[1] + z * w[2]; if (s > .3 * a[3] - .5 * h && x * x + y * y + z * z - s * s < 3.2 * a[3] * a[3]) { const X = x + a[0], Y = y + a[1], Z = z + a[2], q = many(X, Y, Z, c.own); if (q < 2.5 * h) G[i + sy * j + sz * k] = smin(body(X, Y, Z, rest), Math.max(q, s - .3 * a[3] - h), .02); } } }
+
+  // surface nets: one point in every cell the surface crosses, joined into quads
+  const id = new Int32Array(F.length).fill(-1), pos = [], ix = [];
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0, o = sy * j + sz * k; i < nx - 1; i++, o++) {
+    const c0 = G[o] < 0, c1 = G[o + 1] < 0, c2 = G[o + sy] < 0, c3 = G[o + sy + 1] < 0, c4 = G[o + sz] < 0, c5 = G[o + sz + 1] < 0, c6 = G[o + sz + sy] < 0, c7 = G[o + sz + sy + 1] < 0;
+    if (c0 === c1 && c0 === c2 && c0 === c3 && c0 === c4 && c0 === c5 && c0 === c6 && c0 === c7) continue;
+    let X = 0, Y = 0, Z = 0, n = 0; const e = (a, b, x, y, z, ax) => { const u = G[a], v = G[b]; if (u < 0 === v < 0) return; const t = u / (u - v); X += x + (ax === 0 ? t : 0); Y += y + (ax === 1 ? t : 0); Z += z + (ax === 2 ? t : 0); n++; };
+    e(o, o + 1, 0, 0, 0, 0); e(o + sy, o + sy + 1, 0, 1, 0, 0); e(o + sz, o + sz + 1, 0, 0, 1, 0); e(o + sz + sy, o + sz + sy + 1, 0, 1, 1, 0);
+    e(o, o + sy, 0, 0, 0, 1); e(o + 1, o + 1 + sy, 1, 0, 0, 1); e(o + sz, o + sz + sy, 0, 0, 1, 1); e(o + sz + 1, o + sz + 1 + sy, 1, 0, 1, 1);
+    e(o, o + sz, 0, 0, 0, 2); e(o + 1, o + 1 + sz, 1, 0, 0, 2); e(o + sy, o + sy + sz, 0, 1, 0, 2); e(o + sy + 1, o + sy + 1 + sz, 1, 1, 0, 2);
+    id[o] = pos.length / 3; pos.push(LO[0] + (i + X / n) * h, LO[1] + (j + Y / n) * h, LO[2] + (k + Z / n) * h);
+  }
+  const quad = (a, b, c, d, f) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; f ? ix.push(a, c, b, a, d, c) : ix.push(a, b, c, a, c, d); };
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1, o = 1 + sy * j + sz * k; i < nx - 1; i++, o++) { const n = G[o] < 0;
+    if (n !== G[o + 1] < 0) quad(id[o], id[o - sy], id[o - sy - sz], id[o - sz], !n); if (n !== G[o + sy] < 0) quad(id[o], id[o - sz], id[o - sz - 1], id[o - 1], !n); if (n !== G[o + sz] < 0) quad(id[o], id[o - 1], id[o - 1 - sy], id[o - sy], !n); }
+
+  /* the sleeves: a short pipe turned round each cut vessel's own line. Outside wall, rounded lip, then the hollow going down into the dark. The cut is a little aslant, as a cut is. */
+  const first = pos.length / 3, SN = [], SA_ = [], AROUND = h > .022 ? 30 : 44, PROF = 22;
+  for (const { line, kind } of cuts) {
+    const N_ = line.length, dir = i => unit([0, 1, 2].map(k => line[Math.min(N_ - 1, i + 1)][k] - line[Math.max(0, i - 1)][k])), at = [0]; for (let i = 2; i < N_; i++) at.push(at[i - 2] + mag(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1], line[i][2] - line[i - 1][2]));
+    const rb = line[N_ - 1][3], ra = line[1][3], long = at[N_ - 2], len = long + rb * .45, u0 = Math.abs(dir(1)[1]) < .8 ? [0, 1, 0] : [0, 0, 1], wall = rb * (kind < 2 ? .26 : .2), rc = rb - wall / 2, deep = len - ra * .3 - h * 2.6, base = pos.length / 3;
+    const on = s => { let i = 0; while (i < at.length - 2 && at[i + 1] < s) i++; const t = (s - at[i]) / (at[i + 1] - at[i]), a = line[i + 1], b = line[i + 2], v = Kit.clamp(t, 0, 1), p = dir(i + 1), q = dir(i + 2); return [[0, 1, 2].map(k => a[k] + (b[k] - a[k]) * t), unit(p.map((x, k) => x + (q[k] - x) * v)), a[3] + (b[3] - a[3]) * v]; }; // the vessel's own line, its direction and its radius
+    for (let i = 0; i < PROF; i++) { let s, r, nr, ns, hollow, dark; // s along the vessel, r from its middle
+      if (i < 8) { const t = i / 7; s = t * len; r = on(s)[2] + (t ? .0028 : -.002) + .03 * rb * t * t * t; nr = 1; ns = -(rb - ra) / len; hollow = 0; dark = 1; }
+      else if (i < 15) { const t = (i - 7) / 8 * Math.PI; s = len + Math.sin(t) * wall * .5; r = rc + .03 * rb * (1 - t / Math.PI) + Math.cos(t) * wall / 2; nr = Math.cos(t); ns = Math.sin(t); hollow = (1 - Math.cos(t)) / 2; dark = 1 - .35 * hollow; }
+      else { const t = Math.min(1, (i - 15) / 5); s = len - t * deep; r = i === PROF - 1 ? 0 : (rb - wall) * (1 - .1 * t); nr = i < PROF - 2 ? -1 : 0; ns = i < PROF - 2 ? 0 : 1; hollow = 1; dark = .62 * Math.exp(-(len - s) / rb * 2.1); }
+      const [o, ax] = on(s), u = unit(cross(ax, u0)), v = cross(ax, u);
+      for (let j = 0; j < AROUND; j++) { const w = j / AROUND * Math.PI * 2, c = Math.cos(w), q = Math.sin(w), slant = .16 * rb * Math.cos(w + kind + line[0][0] * 9) * Math.min(1, Math.max(0, s / len)) ** 3; pos.push(...[0, 1, 2].map(k => o[k] + ax[k] * slant + (u[k] * c + v[k] * q) * r)); SN.push(...unit([0, 1, 2].map(k => (u[k] * c + v[k] * q) * nr + ax[k] * ns))); SA_.push([hollow, dark]); } }
+    for (let i = 0; i < PROF - 1; i++) for (let j = 0; j < AROUND; j++) { const o = base + i * AROUND, n = (j + 1) % AROUND; ix.push(o + j, o + n, o + AROUND + j, o + n, o + AROUND + n, o + AROUND + j); }
+  }
+  { const [p, q, r] = ix.slice(-AROUND * (PROF - 1) * 6), P_ = i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], A_ = P_(p), B_ = P_(q), C_ = P_(r), m = cross([0, 1, 2].map(k => B_[k] - A_[k]), [0, 1, 2].map(k => C_[k] - A_[k])); if (dot(m, SN.slice((p - first) * 3, (p - first) * 3 + 3)) < 0) for (let i = ix.length - cuts.length * AROUND * (PROF - 1) * 6; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } } // face outward
+
+  // what the shader needs at each point: normal, shade from nearby folds, distance to an artery, tissue, when the beat's signal arrives
+  const n = pos.length / 3, P = new Float32Array(pos), N = new Float32Array(n * 3), A = new Float32Array(n * 4), T = new Float32Array(n * 4), D = new Float32Array(n), VN = new Float32Array(n), SUN = unit([-.55, .72, .62]), SA = [-.5, .72, -.02];
+  const thick = (x, y, z, g) => { let t = .05, was = -.05, v; while (t < .9 && (v = samp(F, x - g[0] * t, y - g[1] * t, z - g[2] * t)) < 0) { was = v; t += .04; } return v > 0 ? t - .04 * v / (v - was) : t; }; // how far through to the other side
+  const cut = (x, y, z) => cuts.some(({ line: [, a] }) => mag(x - a[0], y - a[1], z - a[2]) < a[3] * 1.6); // near a cut, the normal of the whole vessel, so the join does not show
+  const plugs = cuts.map(({ line: [p, a, b] }) => [a, unit([b[0] - p[0], b[1] - p[1], b[2] - p[2]])]), plug = (x, y, z) => plugs.some(([a, w]) => { const dx = x - a[0], dy = y - a[1], dz = z - a[2], s = dx * w[0] + dy * w[1] + dz * w[2]; return s > .12 * a[3] && s < .3 * a[3] + 3 * h && dx * dx + dy * dy + dz * dz - s * s < .8 * a[3] * a[3]; }); // the closed end of a cut tube, inside its sleeve: it belongs to the dark hollow, and moves with it when the vessel swells
+  for (let i = 0; i < n; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], sl = i >= first && SA_[i - first], g = sl ? SN.slice((i - first) * 3, (i - first) * 3 + 3) : grad(cut(x, y, z) ? F : G, x, y, z, h * .8), g2 = sl ? g : grad(F, x, y, z, h * 2); N.set(g, i * 3);
+    let ao = 0; for (const [d, w] of [[.05, 3], [.11, 1.7], [.22, 1], [.4, .5]]) ao += w * Math.max(0, d - samp(F, x + g2[0] * d, y + g2[1] * d, z + g2[2] * d)); ao = Math.exp(-ao * 2.1);
+    let sh = 1; for (let d = .05; d < 1.3 && sh > .02; ) { const e = samp(F, x + g2[0] * .035 + SUN[0] * d, y + g2[1] * .035 + SUN[1] * d, z + g2[2] * .035 + SUN[2] * d); sh = Math.min(sh, .5 + .5 * e * 5 / d); if (sh < 0) sh = 0; d += Math.max(.03, Math.abs(e) * .7); } D[i] = sh * sh * (3 - 2 * sh);
+    if (sl) { const [hollow, dark] = sl; D[i] *= 1 - .8 * hollow; const th = thick(x, y, z, g); A.set([ao * dark, .3 + hollow, hollow > .3 ? .9 : th, 0], i * 4); }
+    else if (plug(x, y, z)) { D[i] *= .2; A.set([.02, 1.3, .9, 0], i * 4); }
+    else A.set([ao, samp(V, x, y, z), thick(x, y, z, g2), 0], i * 4);
+    const da = Math.min(many(x, y, z, aorta), many(x, y, z, arch)), dp = many(x, y, z, pulm), dk = many(x, y, z, cava), dn = many(x, y, z, veins), dc = Math.min(dk, dn), dv = Math.min(dLV(x, y, z), dRV(x, y, z)), dt = Math.min(dRA(x, y, z), dLA(x, y, z));
+    const e = [da, dp, dc, dt, dv].map(d => Math.exp(-Math.max(0, d) / .035)), s = e.reduce((a, b) => a + b) || 1;
+    const tA = mag(x - SA[0], y - SA[1], z - SA[2]) / 1.5 * .36, tV = .5 + mag(x - .3, y + .72, z - .12) / 1.5 * .5; // atria first, from the sinus node; a pause; then the ventricles, tip upward
+    A[i * 4 + 3] = Kit.lerp(tA, tV, e[4] / (e[3] + e[4] + 1e-6)); T.set([e[0] / s, e[1] / s, e[2] / s, e[4] / s], i * 4); VN[i] = e[2] / s * Kit.smooth(-.06, .06, dk - dn);
+  }
+  for (let k = 0; k < 4; k++) { const S2 = Float32Array.from(D), C2 = new Float32Array(n).fill(1); for (let i = 0; i < ix.length; i += 3) { const a = ix[i], b = ix[i + 1], c = ix[i + 2]; S2[a] += D[b] + D[c]; S2[b] += D[a] + D[c]; S2[c] += D[a] + D[b]; C2[a] += 2; C2[b] += 2; C2[c] += 2; } for (let i = 0; i < n; i++) D[i] = S2[i] / C2[i]; } // soften the shadow's edge
+  /* where the names go: a few places for each part, set down on the surface, and a small copy of the solid (every second grid point, one byte each) so the page can tell which of them is in sight */
+  const marks = [['Sinus node, where each beat starts', 'Sinus node', [-.54, .72, .1], [-.68, .68, -.2], [-.5, .7, -.4]], ['Right atrium', '', [-.88, .3, .1], [-.86, .3, -.3]], ['Right ventricle', '', [-.22, -.32, .62], [-.62, -.3, .3], [-.3, -.5, -.1]], ['Vena cava', '', [-.48, 1.25, .1], [-.62, 1.25, -.06], [-.6, -.4, -.48], [-.47, 1.3, -.2]], ['Aorta', '', [-.14, 1.1, .2], [-.26, 1.0, .0], [.32, 1.3, -.4], [.41, .3, -.92]], ['Pulmonary artery', '', [.26, .92, .26], [.16, .66, .5], [.62, 1.02, -.12], [.62, 1.0, -.42], [-.72, .92, -.22], [-.72, .92, -.46]], ['Pulmonary veins', '', [.86, .63, -.5], [.86, .62, -.66], [-.8, .59, -.52], [-.8, .59, -.7]], ['Left atrium', '', [.5, .44, .02], [.62, .4, -.4], [.16, .42, -.8]], ['Left ventricle', '', [.55, -.4, .38], [.74, -.35, .0], [.4, -.5, -.42]], ['Coronary artery', '', [.18, -.2, .62], [.62, .1, .0]]]
+    .map(([n, s, ...at]) => ({ n, s: s || n, at: at.map(p => { if (n[0] === 'C') { let b = 9; const w = p; for (const c of segs) { const e = mag(c[0] - w[0], c[1] - w[1], c[2] - w[2]); if (e < b) { b = e; p = [c[0], c[1], c[2]]; } } return p; } return land(p); }) }));
+  const gx = nx >> 1, gy = ny >> 1, gz = nz >> 1, small = new Int8Array(gx * gy * gz); for (let k = 0, o = 0; k < gz; k++) for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) small[o++] = Kit.clamp(Math.round(F[2 * (i + sy * j + sz * k)] * 500), -127, 127);
+  return { marks, see: { f: small, nx: gx, ny: gy, nz: gz, lo: LO, step: 2 * h }, pos: P, nor: N, aux: A, tis: T, sun: D, vein: VN, index: new Uint32Array(ix), n };
+}
+
+/* ---- 3. The picture: background, heart, field lines, drifting motes, breathing ring ---- */
+const AXIS = (() => { const l = Math.hypot(.3, .92, .22); return [-.3 / l, .92 / l, -.22 / l]; })(), RIPS = 10;
+const GLSL_COMMON = `
+float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+vec3 sound(vec3 c){ return any(isnan(c))||any(isinf(c))?vec3(0.):c; } // never pass on a pixel that is not a number
+vec3 unit(vec3 v){ return v/max(length(v),1e-5); }
+vec3 dither(vec3 c){ return c+(h12(gl_FragCoord.xy)-.5)/255.; }`;
+const GLSL_FIELD = `
+uniform mat4 vp; uniform vec3 eye; uniform float t, order, breath; uniform float rip[${RIPS}];
+const vec3 AX=vec3(${AXIS.map(v => v.toFixed(5)).join(',')});
+vec3 fieldAt(float s, vec4 l){ // a dipole's field line: r = L sin^2(angle)
+  float c=1.-order, L=l.x*(1.+c*.42*(l.z-.5))*(.965+.07*breath), az=l.y+c*1.1*(l.w-.5);
+  vec3 e1=normalize(cross(AX,vec3(0.,0.,1.))), e2=cross(AX,e1);
+  float a0=asin(sqrt(clamp(.16/L,0.,1.))), a=mix(a0,3.14159265-a0,s), sn=sin(a), r=L*sn*sn;
+  vec3 p=r*(cos(a)*AX+sn*(cos(az)*e1+sin(az)*e2));
+  vec3 q=p*1.15+vec3(l.z,l.w,l.z+l.w)*7.; float T=t*.16;
+  vec3 w=vec3(sin(q.y*1.9+T+l.z*5.)+.28*sin(q.z*3.1-T*1.7+l.w*9.), sin(q.z*1.7-T*1.2+l.w*6.)+.28*sin(q.x*3.3+T*1.4), sin(q.x*2.1+T*.8+l.z*8.)+.28*sin(q.y*2.9-T*1.6+l.w*4.));
+  return p+w*(c*c*.74+c*.05)*smoothstep(.35,2.2,r);
+}
+float aside(vec3 p){ vec3 e=normalize(eye); float f=dot(p,e); return mix(1.,smoothstep(.75,1.95,length((p-e*f-vec3(0.,.2,0.))*vec3(1.,.78,1.))),smoothstep(-.35,.25,f)*.94); }
+float ripple(float r){ float v=0.; for(int i=0;i<${RIPS};i++){ float d=(r-rip[i])/.125; v+=exp(-d*d); } return v; }`;
+// Behind the numbers and the note under the heart (words 2, 3 and 5) the field dims, softly, so that they can always be read
+const GLSL_DIM = `
+uniform vec4 words[6]; uniform float dp; float dim(){ float k=1.; for(int i=2;i<6;i++) if(i!=4){ vec2 g=max(max(words[i].xy-gl_FragCoord.xy,gl_FragCoord.xy-words[i].zw),0.); k*=smoothstep(1.,26.,length(g)/dp); } return mix(.3,1.,k); }`;
+
+function makeScene(cv) {
+  const g = Kit.gl(cv); if (!g) return null; const size = Kit.sizer(cv, { max: Kit.coarse ? 1.5 : 1.75 }), { m4 } = Kit;
+  const back = Kit.program(g, `out vec2 q; void main(){ q=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(q*2.-1.,.9999,1.); }`, `in vec2 q; out vec4 o; uniform vec2 c, res; uniform float glow, order; ${GLSL_COMMON}
+    float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),f.x),f.y); }
+    void main(){ vec2 p=(q-c)*res/res.y; float d=length(p); float m=n2(p*2.1+3.)*.55+n2(p*4.7+9.)*.3+n2(p*9.9)*.15;
+      vec3 k=mix(vec3(.030,.030,.072),vec3(.013,.015,.040),smoothstep(.1,1.15,d));
+      k+=mix(vec3(.050,.022,.075),vec3(.085,.024,.052),order)*exp(-d*d*4.2)*(.75+.5*m)*glow; k+=vec3(.020,.012,.036)*smoothstep(.45,.75,m)*exp(-d*1.1);
+      o=vec4(dither(k),1.); }`);
+  const heart = Kit.program(g, `in vec3 pos,nor; in vec4 aux,tis; in float sun,vein; uniform mat4 vp; uniform float ven,atr,puls,lift; centroid out float sh,vn; centroid out vec3 p0,p,n; centroid out vec4 a,ti;
+    const vec3 B=vec3(-.02,.22,-.04), X=vec3(.3783,-.9079,.1804);
+    void main(){ vec3 d=pos-B; float along=dot(d,X), h=along/1.42; vec3 r=d-X*along; float tube=clamp(tis.x+tis.y+tis.z,0.,1.), wv=smoothstep(-.1,.42,h)*(1.-tube), low=smoothstep(1.35,.25,pos.y);
+      float an=ven*.24*(h-.2)*wv, cs=cos(an), sn=sin(an); vec3 r2=(r*cs+cross(X,r)*sn)*(1.-.145*ven*wv);
+      vec3 q=B+X*along+r2+X*ven*.062*(1.-clamp(h,0.,1.))*low; vec3 nn=nor*cs+cross(X,nor)*sn;
+      float at=(1.-tube)*(1.-tis.w); q+=nor*at*(.032*ven-.040*atr)+nor*(tis.x+tis.y)*.016*puls*(1.-2.*clamp(aux.y-.3,0.,1.)); q.y-=lift; p0=pos; p=q; n=nn; a=aux; ti=tis; sh=sun; vn=vein; gl_Position=vp*vec4(q,1.); }`,
+  `centroid in vec3 p0,p,n; centroid in float sh,vn; centroid in vec4 a,ti; out vec4 o; uniform vec3 eye; uniform float ven,tauA,tauB,order,show; ${GLSL_COMMON}
+    float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+    float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z); }
+    const vec3 X=vec3(.3783,-.9079,.1804), E1=vec3(.9219,.3862,.0104), E2=vec3(-.0791,.1624,.9835);
+    float fiber(vec3 q){ float u=dot(q,E1),v=dot(q,E2),w=dot(q,X),th=atan(u,abs(v)<1e-6?1e-6:v),r=length(vec2(u,v)); vec2 s=vec2(th*max(r,.25),w); vec2 f=mat2(.819,.574,-.574,.819)*s; return n3(vec3(f.x*3.2,f.y*34.,r*4.))*.6+n3(vec3(f.x*6.5,f.y*71.,r*4.+9.))*.4; }
+    void main(){ vec3 Ng=unit(n),N=Ng,V=unit(eye-p); float mus=1.-clamp(ti.x+ti.y+ti.z,0.,1.), e=.006;
+      float f0=fiber(p0); vec3 fg=vec3(fiber(p0+vec3(e,0,0))-f0,fiber(p0+vec3(0,e,0))-f0,fiber(p0+vec3(0,0,e))-f0)/e; N=unit(N-(fg-dot(fg,N)*N)*.0046*mus);
+      float nv=clamp(dot(N,V),0.,1.), ao=a.x, cor=smoothstep(.013,-.003,a.y)*mus, corS=smoothstep(.05,.0,a.y)*mus;
+      vec3 alb=vec3(.25,.017,.055)*(.6+.8*f0); alb=mix(alb,vec3(.31,.040,.098),mus*(1.-ti.w)); alb=mix(alb,vec3(.50,.070,.066),ti.x); alb=mix(alb,vec3(.20,.060,.235),ti.y); alb=mix(alb,vec3(.105,.060,.235),ti.z); alb=mix(alb,vec3(.44,.058,.066),vn); alb=mix(alb,vec3(.62,.050,.045),cor*.9);
+      float bore=clamp(a.y-.3,0.,1.), inside=smoothstep(.55,1.,bore); alb=mix(alb,alb*.55+vec3(.20,.10,.09),smoothstep(.08,.35,bore)*(1.-inside)); alb=mix(alb,vec3(.16,.012,.022),inside); // a paler cut edge, then the dark hollow
+      vec3 K=normalize(vec3(-.55,.72,.62)), F=normalize(vec3(.85,-.05,.35)), R=normalize(vec3(.35,.45,-.9));
+      float kd=max(dot(N,K)*.8+.2,0.), fd=max(dot(N,F)*.6+.4,0.), rd=max(dot(N,R),0.);
+      vec3 c=alb*(vec3(1.,.84,.74)*kd*kd*2.3*sh+vec3(.38,.30,.95)*fd*fd*.24+vec3(.050,.034,.085)+vec3(1.,.72,.80)*nv*.20)*mix(.12,1.,ao);
+      // light from inside: strongest where the wall is thin or faces us, blocked by the arteries on the surface
+      vec3 C0=vec3(.17,-.42,.05); float ink=0.; for(int i=0;i<3;i++){ vec3 pi=p0-V*(.16+.15*float(i)); vec3 k=vec3(dot(pi,E1),dot(pi,E2),dot(pi,X)*.42)*(4.6-.7*float(i))+float(i)*3.1; k+=.55*n3(k*.9+7.); float rg=1.-abs(2.*n3(k)-1.); ink+=rg*rg*rg*(.62-.14*float(i)); }
+      float core=exp(-2.5*length(p0-C0)), thin=exp(-3.1*a.z);
+      float lamp=(core*pow(nv,1.6)*(.16+2.8*ink)*1.4+thin*.34*(.35+.65*nv)*(.35+.65*mus))*(1.-.80*corS)*mix(.55,1.,ao)*(.86+.20*ven)*mix(.62,1.,sh);
+      c+=mix(vec3(1.,.085,.115),vec3(1.,.15,.12),order)*lamp;
+      // the signal that starts each beat: sinus node, upper chambers, pause, lower chambers
+      float ta=(tauA-a.w)/.075, tb=(tauB-a.w)/.075, sig=(exp(-ta*ta)+exp(-tb*tb))*mus; c=c*(1.+.16*sig)+vec3(.34,.095,.15)*sig*.20*(.35+.65*nv);
+      float fr=pow(1.-nv,3.4); vec3 H=unit(K+V); float nh=clamp(dot(N,H),0.,1.), sp=pow(nh,22.)*.10, ng=clamp(dot(Ng,H),0.,1.); sp+=pow(ng,90.)*.22+pow(ng,520.)*.62; vec3 H2=unit(F+V); sp+=pow(clamp(dot(N,H2),0.,1.),40.)*.05;
+      vec3 rf=reflect(-V,Ng); float red=clamp(vn+ti.x,0.,1.); // vessels of oxygen-rich blood keep a red rim, so they never pass for the violet ones
+      float sky=smoothstep(-.2,.9,rf.y)*.5+smoothstep(.55,.95,dot(rf,K))*.6;
+      c+=vec3(1.,.88,.86)*sp*mix(.15,1.,ao*sh)+(mix(vec3(.85,.30,.50),vec3(.80,.17,.13),red)*fr*(.20+1.7*rd)+mix(vec3(.42,.28,.50),vec3(.46,.20,.19),red)*sky*(.035+.5*fr))*mix(.1,1.,ao*ao);
+      c*=mix(1.,.12+.88*ao,inside); c*=1.14; c/=1.+dot(c,vec3(.30,.45,.25))*.85; c=pow(clamp(c,0.,1.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.72); o=vec4(dither(sound(c)),show); }`);
+  const lines = Kit.program(g, `in vec3 a; in vec4 l; uniform vec2 res; uniform float px,soft,calm; out float sd,al,sp; out vec3 col; ${GLSL_FIELD}
+    void main(){ vec3 p=fieldAt(a.y,l), p2=fieldAt(a.y+(a.y>.99?-.004:.004),l); vec4 c=vp*vec4(p,1.), d=vp*vec4(p2,1.); float cw=abs(c.w)<1e-3?1e-3:c.w, dw=abs(d.w)<1e-3?1e-3:d.w; vec2 u=(d.xy/dw-c.xy/cw)*res*(a.y>.99?-1.:1.); float side=length(u)*c.w/(res.y*1.328*max(length(p2-p),1e-5)); u=length(u)>1e-5?normalize(u):vec2(1,0);
+      float r=length(p), dist=length(eye-p), far=length(eye); float near=smoothstep(.8,2.4,dist), dep=mix(1.,.20,smoothstep(far-1.8,far+2.6,dist)); float w=mix(2.6,1.7,smoothstep(far-2.,far+2.,dist))*px*mix(1.,6.5,soft); float rp=ripple(r);
+      c.xy+=vec2(-u.y,u.x)*a.z*w*(1.+.35*rp)/res*2.*c.w; gl_Position=c; sd=a.z; sp=a.y;
+      al=near*dep*smoothstep(.10,.34,side)*aside(p)*smoothstep(.62,1.25,r)*smoothstep(6.4,2.2,r)*(.30+.62*rp)*mix(1.,.085,soft)*calm; col=mix(mix(vec3(.62,.44,.95),vec3(1.,.50,.62),order),mix(vec3(.45,.42,.85),vec3(.94,.74,.44),order),smoothstep(.9,3.,r)); }`,
+  `in float sd,al,sp; in vec3 col; out vec4 o; uniform float t; ${GLSL_DIM} void main(){ float e=1.-sd*sd; vec3 c=col*al*e*e*(.72+.28*sin(sp*42.-t*.9))*dim(); o=vec4(any(isnan(c))||any(isinf(c))?vec3(0.):c,1.); }`);
+  const motes = Kit.program(g, `in vec4 l; in vec2 m; uniform float px; out float al; out vec3 col; ${GLSL_FIELD}
+    void main(){ float s=fract(m.x+t*m.y*.022); vec3 p=fieldAt(s,l); p+=(vec3(l.z,l.w,fract(l.z*7.3))-.5)*.22; float r=length(p), dist=length(eye-p), far=length(eye); gl_Position=vp*vec4(p,1.); gl_PointSize=px*(2.2+3.2*fract(m.x*17.))*far/max(dist,1.);
+      al=aside(p)*smoothstep(0.,.08,s)*smoothstep(1.,.92,s)*smoothstep(.7,1.4,r)*smoothstep(6.,2.4,r)*smoothstep(.8,2.4,dist)*mix(1.,.35,smoothstep(far-1.5,far+2.5,dist))*(.34+.42*ripple(r)); col=mix(mix(vec3(.66,.55,1.),vec3(1.,.66,.72),order),vec3(1.,.84,.58),order*smoothstep(1.,3.,r)); }`,
+  `in float al; in vec3 col; out vec4 o; ${GLSL_DIM} void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q); vec3 c=col*al*exp(-d*4.)*(1.-smoothstep(.7,1.,d))*dim(); o=vec4(any(isnan(c))||any(isinf(c))?vec3(0.):c,1.); }`);
+  const ring = Kit.program(g, `uniform mat4 vp; uniform vec3 rt,up; uniform float size; out vec2 q; void main(){ q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; vec3 p=(rt*q.x+up*q.y)*size; gl_Position=vp*vec4(p,1.); }`,
+  `in vec2 q; out vec4 o; uniform float rad,size,on,mode,px,dp; uniform vec4 words[6]; void main(){ float d=length(q)*size; vec3 c;
+      if(mode<.5){ c=vec3(.95,.30,.40)*exp(-d*d*.62)*.17*on; } // the heart's own soft halo
+      else { float e=abs(d-rad), l=smoothstep(px*2.2,px*.6,e), halo=exp(-e*e*46.)*.10, clear=1.; for(int i=0;i<6;i++){ vec2 g=max(max(words[i].xy-gl_FragCoord.xy,gl_FragCoord.xy-words[i].zw),0.); clear*=smoothstep(3.,30.,length(g)/dp); } float lo=smoothstep(px*1.6,0.,abs(d-1.62))*.22, hi=smoothstep(px*1.6,0.,abs(d-2.42))*.22; c=(vec3(.62,.86,1.)*(l*.62+halo)+vec3(.62,.74,1.)*(lo+hi))*on*clear; } o=vec4(c,1.); }`);
+
+  // field lines: shells of a dipole; each line keeps its own seeds
+  const R = Kit.rng(432), SEG = Kit.coarse ? 88 : 128, shells = [[1.55, 9], [2.15, 11], [2.95, 13], [4.0, 15], [5.4, 13]], L = []; shells.forEach(([r, n], k) => { for (let i = 0; i < n; i++) L.push([r * (.985 + .03 * R()), (i + (k % 2) * .5) / n * Math.PI * 2, R(), R()]); });
+  const nl = L.length, la = new Float32Array(nl * (SEG + 1) * 6), ll = new Float32Array(nl * (SEG + 1) * 8), li = new Uint16Array(nl * SEG * 6); let v = 0, w = 0;
+  L.forEach((q, i) => { for (let j = 0; j <= SEG; j++) for (const s of [-1, 1]) { la.set([i, j / SEG, s], v * 3); ll.set(q, v * 4); v++; } for (let j = 0; j < SEG; j++) { const o = (i * (SEG + 1) + j) * 2; li.set([o, o + 1, o + 2, o + 1, o + 3, o + 2], w); w += 6; } });
+  const lv = Kit.vao(g, lines, { a: [la, 3], l: [ll, 4] }, li), NM = Kit.coarse ? 700 : 1400, ml = new Float32Array(NM * 4), mm = new Float32Array(NM * 2);
+  for (let i = 0; i < NM; i++) { ml.set([1.4 + 3.6 * R() * R(), R() * Math.PI * 2, R(), R()], i * 4); mm.set([R(), .5 + R()], i * 2); }
+  const mv = Kit.vao(g, motes, { l: [ml, 4], m: [mm, 2] }), empty = g.createVertexArray(); let hv = null, hn = 0;
+
+  const S = { g, size, vp: null, eye: [0, 0, 5], ready: false, ven: 0, atr: 0, puls: 0, tauA: 9, tauB: -9, order: 1, breath: 0, pace: 0, lift: 0, ringOn: 0, zooming: 0, turning: 0, show: 0, zoom: 1, rip: new Float32Array(RIPS).fill(-9), words: new Float32Array(24).fill(-1e4), cx: 0, cy: 0,
+    setHeart(m) { hv = Kit.vao(g, heart, { pos: [m.pos, 3], nor: [m.nor, 3], aux: [m.aux, 4], tis: [m.tis, 4], sun: [m.sun, 1], vein: [m.vein, 1] }, m.index); hn = m.index.length; S.ready = true; },
+    draw(cam, t, up) {
+      size.fit(); g.viewport(0, 0, size.w, size.h); const asp = size.w / size.h, P = m4.persp(.72, asp, .1, 40), cov = Kit.covered(); P[8] = cov; P[9] = -up; const eye = cam.eye().map(q => q * S.zoom); eye[1] += .2; const V = m4.look(eye, [0, .2, 0]), vp = m4.mul(P, V); S.vp = vp; S.eye = eye;
+      g.disable(g.CULL_FACE); g.disable(g.BLEND); g.depthMask(true); g.enable(g.DEPTH_TEST); g.clear(g.DEPTH_BUFFER_BIT | g.COLOR_BUFFER_BIT);
+      g.depthMask(false); g.useProgram(back.p); g.uniform2f(back.u.c, .5 - cov / 2, .5 + up / 2); g.uniform2f(back.u.res, size.w, size.h); g.uniform1f(back.u.glow, .95 + .1 * S.ven); g.uniform1f(back.u.order, S.order); g.bindVertexArray(empty); g.drawArrays(g.TRIANGLES, 0, 3);
+      const px = size.dpr, rt = [V[0], V[4], V[8]], u3 = [V[1], V[5], V[9]];
+      g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE); g.useProgram(ring.p); g.uniformMatrix4fv(ring.u.vp, false, vp); g.uniform3fv(ring.u.rt, rt); g.uniform3fv(ring.u.up, u3); g.uniform1f(ring.u.size, 3); g.uniform1f(ring.u.mode, 0); g.uniform1f(ring.u.on, .9 + .22 * S.ven); g.disable(g.DEPTH_TEST); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); g.enable(g.DEPTH_TEST);
+      if (S.ready) { g.depthMask(true); g.enable(g.CULL_FACE); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); g.useProgram(heart.p); const u = heart.u; g.uniformMatrix4fv(u.vp, false, vp); g.uniform3fv(u.eye, eye); g.uniform1f(u.ven, S.ven); g.uniform1f(u.atr, S.atr); g.uniform1f(u.puls, S.puls); g.uniform1f(u.lift, S.lift); g.uniform1f(u.tauA, S.tauA); g.uniform1f(u.tauB, S.tauB); g.uniform1f(u.order, S.order); g.uniform1f(u.show, S.show); g.bindVertexArray(hv.v); g.drawElements(g.TRIANGLES, hn, g.UNSIGNED_INT, 0); g.disable(g.CULL_FACE); g.depthMask(false); }
+      g.blendFunc(g.ONE, g.ONE); for (const pr of [lines, motes]) { g.useProgram(pr.p); const u = pr.u; g.uniformMatrix4fv(u.vp, false, vp); g.uniform3fv(u.eye, eye); g.uniform1f(u.t, t); g.uniform1f(u.order, S.order); g.uniform1f(u.breath, S.breath); g.uniform1fv(u.rip, S.rip); g.uniform1f(u.px, px); g.uniform1f(u.dp, px); g.uniform4fv(u.words, S.words); if (u.res) { g.uniform2f(u.res, size.w, size.h); g.uniform1f(u.calm, 1 - .5 * Math.max(S.zooming, S.turning)); } if (pr === lines) { g.bindVertexArray(lv.v); for (const s of [1, 0]) { g.uniform1f(u.soft, s); g.drawElements(g.TRIANGLES, li.length, g.UNSIGNED_SHORT, 0); } } else { g.bindVertexArray(mv.v); g.drawArrays(g.POINTS, 0, NM); } }
+      if (S.ringOn > .01) { const f = Math.tan(.36) * cam.dist * S.zoom * 2 / size.h; g.disable(g.DEPTH_TEST); g.useProgram(ring.p); g.uniform1f(ring.u.mode, 1); g.uniform1f(ring.u.on, S.ringOn * (1 - .92 * S.zooming)); g.uniform1f(ring.u.rad, 1.62 + .8 * S.pace); g.uniform1f(ring.u.px, f * Math.max(1, px)); g.uniform1f(ring.u.dp, px); g.uniform4fv(ring.u.words, S.words); g.bindVertexArray(empty); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); g.enable(g.DEPTH_TEST); }
+      g.bindVertexArray(null);
+    } };
+  return S;
+}
+
+/* ---- 4. The page ---- */
+const { $, clamp, lerp, smooth } = Kit, TAU = Math.PI * 2, E = Engine, P = E.P, M = E.M, phone = matchMedia('(max-width:959px)'), T0 = 400; // the heart has been beating for a while before the page opens
+const num = (v, a, b, d) => { const n = parseFloat(v); return n >= a && n <= b ? n : d; };
+const st = {}, read = () => { const h = Kit.hash.get(), b = STATES[st.state = Object.hasOwn(STATES, h.state || '') ? h.state : 'coherent'], n = (k, lo, hi, d, dp = 0) => { st[k] = +num(h[k], lo, hi, d).toFixed(dp); }; // bad values are ignored, and each value sits on a step of its slider
+  n('breath', 3, 20, b.breath, 1); n('bpm', 50, 100, b.bpm); n('rest', 0, 100, b.rest); n('own', 4.5, 6.5, 6, 1); n('dist', 3, 150, 30); for (const k of ['pace', 'near', 'names']) st[k] = h[k] === '1'; }; read();
+const save = () => { const o = { state: st.state, breath: +st.breath.toFixed(1), bpm: Math.round(st.bpm), rest: Math.round(st.rest), own: +st.own.toFixed(1) }; if (st.dist !== 30) o.dist = st.dist; for (const k of ['pace', 'near', 'names']) if (st[k]) o[k] = 1; Kit.hash.set(o); };
+
+const cv = $('#stage'), FAR = 7.2, CLOSE = 5, cam = Kit.orbit(cv, { th: .12, ph: 1.38, dist: st.near ? CLOSE : FAR, min: 2.9, max: 12, spin: 0, rate: 1.7, onChange: () => { if (st.near && cam.td > FAR) { st.near = false; $('#near').setAttribute('aria-pressed', false); save(); } } }), scene = makeScene(cv);
+const trace = Kit.plot($('#trace')), curve = Kit.plot($('#curve')), spec = Kit.plot($('#spec')), poin = Kit.plot($('#poin')), names = Kit.plot($('#names'));
+let now = T0, sinceMeasure = 9, order = 1, dirtyPanel = true, up = 0, pacePh = 0;
+
+/* the trace slides from the old rhythm to the new one instead of jumping */
+const KN = 180, SPAN = 72, gap = new Float32Array(KN + 1); let gapAt = 0, gapLeft = 0; const psd = new Float32Array(M.HALF); let crest = 1;
+const hrAt = t => 60 / E.at(t, E.last(t));
+const gapNow = t => { if (gapLeft < .002) return 0; const x = clamp((t - (gapAt - SPAN)) / SPAN * KN, 0, KN), i = Math.min(KN - 1, Math.floor(x)); return lerp(gap[i], gap[i + 1], x - i) * gapLeft; };
+function change(first, link) { // link: the settings came from the address, so the address is left as it is
+  if (!first) for (let i = 0; i <= KN; i++) { const t = now - SPAN + SPAN * i / KN; tmp[i] = hrAt(t) + gapNow(t); }
+  setRest(st.rest); P.bpm = st.bpm; P.breath = st.breath; P.own = st.own; E.rebuild(now, st.pace ? pacePh : undefined); // with the ring on, the simulated person falls in step with it again
+  if (!first) { for (let i = 0; i <= KN; i++) gap[i] = tmp[i] - hrAt(now - SPAN + SPAN * i / KN); gapAt = now; gapLeft = 1; }
+  sinceMeasure = 9; dirtyPanel = poinDue = specDue = true; words(); paceWords(); mark(); if (!first) { if (!link) save(); lp.redraw(); }
+}
+const tmp = new Float32Array(KN + 1);
+
+/* ---- drawing ---- */
+const INK = '#ece9f7', SOFT = '#b9bdd8', MUTE = '#8f95b8', ROSE = '#ff7fa3', LINE = 'rgba(190,196,255,.14)', UI = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif", MONO = "'JetBrains Mono',ui-monospace,Consolas,monospace", F12 = `12px ${UI}`, F14 = `14px ${UI}`, M12 = `12px ${MONO}`;
+let mid = 72;
+const hrs = new Float32Array(421); let fade = null, fadeW = 0;
+function drawTrace() {
+  const { c, w, h } = trace.begin(); if (w < 60) return; const small = w < 560, padR = small ? 8 : 14, padL = small ? 26 : 34, topY = small ? 4 : 20, botY = h - (small ? 8 : 22), secs = Math.min(SPAN - 4, Math.max(28, (w - padL - padR) / 15)), X = t => w - padR - (now - t) * (w - padL - padR) / secs, half = 17, Y = v => lerp(botY, topY, (v - mid + half) / (2 * half));
+  // in-breaths as soft bands
+  let open = -1, told = false; const st2 = .125; c.fillStyle = 'rgba(143,208,255,.105)';
+  for (let t = now - secs, was = false; ; t += st2) { const inn = t < now && ((E.breath(t) % TAU) + TAU) % TAU < Math.PI; if (inn && !was) open = t; if (!inn && was) { const a = X(open), b = X(Math.min(t, now)); c.beginPath(); c.roundRect(a, topY - 2, b - a, botY - topY + 4, 5); c.fill(); const clear = smooth(12, 26, w - padR - a - 5 - 50); if (small && !told && b - a > 56 && clear > 0 && open > now - secs + 1) { told = true; c.font = F12; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = clear; c.fillStyle = 'rgba(198,226,250,.9)'; c.fillText('breath in', a + 5, topY + 9); c.globalAlpha = 1; c.fillStyle = 'rgba(143,208,255,.105)'; } } was = inn; if (t >= now) break; }
+  c.font = M12; c.textBaseline = 'middle'; c.lineWidth = 1;
+  for (let v = Math.ceil((mid - half + 2) / 10) * 10; v < mid + half - 1; v += 10) { const y = Math.round(Y(v)) + .5; c.strokeStyle = LINE; c.beginPath(); c.moveTo(padL, y); c.lineTo(w - padR, y); c.stroke(); c.fillStyle = MUTE; c.textAlign = 'right'; c.fillText(v, padL - 6, y); }
+  // the rate, and a dot for each beat
+  const N = small ? 180 : 320; E.fill(hrs, now - secs, secs / N, N); if (gapLeft >= .002) for (let i = 0; i <= N; i++) hrs[i] += gapNow(now - secs + secs * i / N); c.beginPath(); c.moveTo(padL, Y(hrs[0])); { const x0 = padL, dx = (w - padR - padL) / N, y0 = botY - (half - mid) * (botY - topY) / (2 * half), k = (botY - topY) / (2 * half); for (let i = 1; i <= N; i++) c.lineTo(x0 + dx * i, y0 - hrs[i] * k); }
+  if (fadeW !== w) { fadeW = w; fade = c.createLinearGradient(padL, 0, w, 0); fade.addColorStop(0, 'rgba(255,127,163,0)'); fade.addColorStop(.12, 'rgba(255,127,163,.75)'); fade.addColorStop(1, ROSE); } c.strokeStyle = fade; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke();
+  for (let i = E.last(now); i > E.b0 + 2 && E.beats[i] > now - secs; i--) { const t = E.beats[i], x = X(t), a = smooth(0, .12, (x - padL) / (w - padL)), y = Y(hrAt(t) + gapNow(t)); c.globalAlpha = a; c.fillStyle = '#ffd3df'; c.beginPath(); c.arc(x, y, small ? 1.9 : 2.4, 0, TAU); c.fill(); c.globalAlpha = a * .5; c.fillStyle = ROSE; c.fillRect(x - .75, botY + (small ? 1 : 4), 1.5, small ? 5 : 6); }
+  c.globalAlpha = 1; const y = Y(hrAt(now) + gapNow(now)); c.fillStyle = 'rgba(255,127,163,.25)'; c.beginPath(); c.arc(w - padR, y, 8, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(w - padR, y, 3.6, 0, TAU); c.fill();
+  if (!small) { c.font = `12.5px ${UI}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = 'rgba(143,208,255,.3)'; c.beginPath(); c.roundRect(padL, 3, 14, 9, 3); c.fill(); c.fillStyle = SOFT; c.fillText('breath in', padL + 20, 12); c.fillStyle = '#ffd3df'; c.beginPath(); c.arc(padL + 92, 8, 2.6, 0, TAU); c.fill(); c.fillStyle = SOFT; c.fillText('one beat, and the heart rate it gives', padL + 101, 12); c.textAlign = 'right'; c.fillStyle = MUTE; c.fillText('now', w - padR + 4, h - 4); c.textAlign = 'left'; c.fillText(Math.round(secs) + ' seconds ago', padL, h - 4); }
+}
+function drawCurve() {
+  const { c, w, h } = curve.begin(); if (w < 60) return; const a = 11, X = f => a + (w - 2 * a) * (f - 3) / 17, topY = 22, botY = h - 8, mx = 20.5, Y = v => lerp(botY, topY, v / mx), S = f => E.swing(f, st.own) * P.depth;
+  const g = c.createLinearGradient(0, topY, 0, botY); g.addColorStop(0, 'rgba(255,127,163,.34)'); g.addColorStop(1, 'rgba(255,127,163,.02)'); c.beginPath(); c.moveTo(X(3), botY); for (let f = 3; f <= 20.01; f += .1) c.lineTo(X(f), Y(S(f))); c.lineTo(X(20), botY); c.closePath(); c.fillStyle = g; c.fill();
+  c.beginPath(); for (let f = 3; f <= 20.01; f += .1) f > 3 ? c.lineTo(X(f), Y(S(f))) : c.moveTo(X(f), Y(S(f))); c.strokeStyle = 'rgba(255,159,186,.8)'; c.lineWidth = 1.6; c.stroke();
+  const x = X(st.breath), y = Y(S(st.breath)); c.strokeStyle = 'rgba(255,211,223,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x, h); c.stroke(); c.fillStyle = '#0c0e1f'; c.beginPath(); c.arc(x, y, 7, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(x, y, 4.5, 0, TAU); c.fill();
+  c.font = `13px ${UI}`; c.textBaseline = 'alphabetic'; c.textAlign = 'right'; c.fillStyle = SOFT; c.fillText('Swing from the breath', w - 2, 14); c.fillStyle = INK; c.font = `500 15px ${MONO}`; c.fillText(`${S(st.breath).toFixed(0)} beats a minute`, w - 2, 34);
+}
+const BANDS = [['VLF', 'very low', 0.0033, .04, '#a99bff'], ['LF', 'low frequency', .04, .15, '#ff7fa3'], ['HF', 'high frequency', .15, .4, '#7fd4ff']]; let hover = -1, specFill = null, specW = 0;
+const tag = (c, end, x, gap, y, s) => { const right = x + gap + 6 + c.measureText(s).width < end - 4; c.fillStyle = INK; c.textAlign = right ? 'left' : 'right'; c.fillText(s, right ? x + gap + 6 : x - gap - 6, y); };
+function drawSpec() {
+  const { c, w, h } = spec.begin(); if (w < 60) return; const a = 12, X = f => a + (w - 2 * a) * f / .4, topY = 44, botY = h - 24, Y = v => lerp(botY, topY, Math.min(1, v / crest)), DF = M.DF;
+  c.textBaseline = 'alphabetic'; for (const [n, long, f0, f1, col] of BANDS) { const x0 = X(f0 < .01 ? 0 : f0), x1 = X(f1); c.globalAlpha = .07; c.fillStyle = col; c.fillRect(x0 + 1, 8, x1 - x0 - 2, botY - 8); c.globalAlpha = 1; c.font = `600 13px ${UI}`; c.textAlign = 'center'; c.fillStyle = INK; c.fillText(n, (x0 + x1) / 2, 24); if (x1 - x0 > 86) { c.font = `12px ${UI}`; c.fillStyle = MUTE; c.fillText(long, (x0 + x1) / 2, 39); } }
+  const px = X(M.peakHz), hw = X(.015) - X(0); c.fillStyle = 'rgba(255,244,224,.10)'; c.fillRect(px - hw, topY, hw * 2, botY - topY);
+  if (specW !== w) { specW = w; const g = specFill = c.createLinearGradient(X(0), 0, X(.4), 0); g.addColorStop(0, 'rgba(169,155,255,.42)'); g.addColorStop(.1, 'rgba(169,155,255,.42)'); g.addColorStop(.16, 'rgba(255,127,163,.5)'); g.addColorStop(.36, 'rgba(255,127,163,.5)'); g.addColorStop(.42, 'rgba(127,212,255,.42)'); g.addColorStop(1, 'rgba(127,212,255,.42)'); }
+  for (let pass = 0; pass < 2; pass++) { c.beginPath(); c.moveTo(X(0), botY); for (let i = 1; i * DF <= .4; i++) c.lineTo(X(i * DF), Y(psd[i])); if (pass) { c.strokeStyle = INK; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke(); } else { c.lineTo(X(.4), botY); c.closePath(); c.fillStyle = specFill; c.fill(); } }
+  c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.moveTo(a, botY + .5); c.lineTo(w - a, botY + .5); c.stroke(); c.fillStyle = '#ffd3df'; c.fillRect(X(.04), botY + 2, X(.26) - X(.04), 2); c.font = M12; c.fillStyle = MUTE; for (const f of [0, .1, .2, .3, .4]) { c.textAlign = f ? f === .4 ? 'right' : 'center' : 'left'; c.fillText(f === .4 ? '0.4 Hz' : f ? f.toFixed(1) : '0', f ? f === .4 ? w - 6 : X(f) : 6, h - 7); }
+  c.font = M12; tag(c, fast ? X(M.topHz) - 4 : w, px, hw, topY + 14, M.peakHz.toFixed(3) + ' Hz'); if (fast) { tag(c, w, X(M.topHz), 5, topY + 14, M.topHz.toFixed(3) + ' Hz'); c.font = F12; tag(c, w, X(M.topHz), 5, topY + 30, 'the breath'); }
+  if (hover >= 0) { const f = clamp((hover - a) / (w - 2 * a) * .4, DF, .4), i = Math.round(f / DF), x = X(i * DF), y = Y(psd[i]); c.strokeStyle = 'rgba(236,233,247,.35)'; c.beginPath(); c.moveTo(x, topY); c.lineTo(x, botY); c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(x, y, 3.5, 0, TAU); c.fill(); const t = `${(i * DF).toFixed(3)} Hz, every ${(1 / (i * DF)).toFixed(i * DF < .1 ? 0 : 1)} s`; c.font = `12px ${UI}`; const W = c.measureText(t).width + 14, bx = clamp(x - W / 2, 4, w - W - 4); c.fillStyle = 'rgba(10,12,27,.95)'; c.beginPath(); c.roundRect(bx, topY + 32, W, 22, 7); c.fill(); c.strokeStyle = 'rgba(190,196,255,.28)'; c.stroke(); c.fillStyle = INK; c.textAlign = 'left'; c.fillText(t, bx + 7, topY + 47); }
+}
+let pLo = 700, pHi = 1000, poinMoving = true; const DASH = [3, 4], SOLID = [];
+function drawPoin(snap) {
+  const { c, w, h } = poin.begin(), i1 = E.last(now); if (w < 60) return; const m = 60000 / M.hr, r = Math.max(110, M.sd2 * 2.6); pLo = snap ? m - r : lerp(pLo, m - r, .12); pHi = snap ? m + r : lerp(pHi, m + r, .12); poinMoving = Math.abs(pLo - m + r) > 1; const a = 10, U = v => a + (w - 2 * a) * (v - pLo) / (pHi - pLo), Y = v => h - U(v);
+  c.strokeStyle = 'rgba(190,196,255,.2)'; c.lineWidth = 1; c.setLineDash(DASH); c.beginPath(); c.moveTo(U(pLo), Y(pLo)); c.lineTo(U(pHi), Y(pHi)); c.stroke(); c.setLineDash(SOLID);
+  c.save(); c.translate(U(m), Y(m)); c.rotate(-Math.PI / 4); const k = (w - 2 * a) / (pHi - pLo); c.beginPath(); c.ellipse(0, 0, M.sd2 * k, M.sd1 * k, 0, 0, TAU); c.fillStyle = 'rgba(255,127,163,.09)'; c.fill(); c.strokeStyle = 'rgba(255,127,163,.45)'; c.stroke(); c.restore();
+  const B = E.beats; for (let i = E.b0 + 3; i <= i1; i++) { const age = now - B[i]; if (age > E.WIN) continue; const x = (B[i - 1] - B[i - 2]) * 1000, y = (B[i] - B[i - 1]) * 1000; c.globalAlpha = lerp(.9, .3, smooth(0, 90, age)); c.fillStyle = i === i1 ? '#fff' : '#ffb3c8'; c.beginPath(); c.arc(U(x), Y(y), i === i1 ? 3.6 : 1.7, 0, TAU); c.fill(); } c.globalAlpha = 1;
+  c.font = M12; c.fillStyle = MUTE; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(Math.round(pLo) + ' ms', 7, h - 7); c.textAlign = 'right'; c.fillText(Math.round(pHi) + ' ms', w - 6, 15);
+}
+/* names of the parts: a dot on the heart, a thin line, and the word beside it. Names keep to the space between the title and the numbers. */
+let PARTS = [], see = null; const LEFT = new Array(12), RIGHT = new Array(12), PUT = Array.from({ length: 24 }, () => [0, 0, 0]); let nowTop = 0; // the parts come with the heart's surface
+const takeMarks = m => { see = m.see; PARTS = m.marks.map(q => ({ ...q, k: 0, show: 0, wide: 0, slim: 0, x: 0, y: 0, ly: 0, f: 0, room: 1, d: 0 })); };
+/** The line from a place on the heart to the eye: how close does it come to the solid (below 0 = something stands in the way)? facing: how squarely that place looks at us. */
+let facing = 0;
+function inSight(p, e) {
+  const G = see, dx = e[0] - p[0], dy = e[1] - p[1], dz = e[2] - p[2], l = Math.hypot(dx, dy, dz); let low = 9, first = true;
+  for (let s = .06; s < 2.7; s += .035) { const x = (p[0] + dx / l * s - G.lo[0]) / G.step, y = (p[1] + dy / l * s - G.lo[1]) / G.step, z = (p[2] + dz / l * s - G.lo[2]) / G.step; if (x < 0 || y < 0 || z < 0 || x >= G.nx - 1 || y >= G.ny - 1 || z >= G.nz - 1) break;
+    const i = x | 0, j = y | 0, k = z | 0, u = x - i, v = y - j, w = z - k, o = i + G.nx * (j + G.ny * k), r = G.nx, q = G.nx * G.ny, a = G.f, f = ((a[o] * (1 - u) + a[o + 1] * u) * (1 - v) + (a[o + r] * (1 - u) + a[o + r + 1] * u) * v) * (1 - w) + ((a[o + q] * (1 - u) + a[o + q + 1] * u) * (1 - v) + (a[o + q + r] * (1 - u) + a[o + q + r + 1] * u) * v) * w; if (first && s > .11) { first = false; facing = f; } if (f < low) low = f; }
+  return low / 500;
+}
+function drawNames(dt) {
+  const { c, w, h } = names.begin(); if (!scene || !scene.vp || !see) return; const m = scene.vp, e = scene.eye, vis = w * (1 - Kit.covered()), cx = vis / 2, small = vis < 560, off = small ? Math.min(118, w * .27) : 210, lh = small ? 17 : 24, top = phone.matches ? 72 : 78, low = nowTop - 12; let nl = 0, nr = 0;
+  c.font = small ? F12 : F14; c.textBaseline = 'middle'; if (!PARTS[0].wide) for (const q of PARTS) { c.font = F14; q.wide = c.measureText(q.n).width; c.font = F12; q.slim = c.measureText(q.s).width; } c.font = small ? F12 : F14;
+  for (let i = 0; i < PARTS.length; i++) { const q = PARTS[i]; let v = inSight(q.at[q.k], e) > (q.show > .5 ? -.012 : -.004) ? 1 : 0; if (!v && (!dt || q.show < .05)) { let best = .02 * 500; for (let k = 0; k < q.at.length; k++) if (inSight(q.at[k], e) > -.004 && facing > best) { best = facing; q.k = k; v = 1; } } q.show = dt ? lerp(q.show, v, 1 - Math.exp(-dt * 7)) : v; // out of sight: fade, then move to a place that can be seen
+    const p = q.at[q.k], W = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; q.x = ((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / W * .5 + .5) * w; q.y = (.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / W * .5) * h;
+    // and only while its dot is inside the picture's own space
+    q.f = q.show * smooth(top - 14, top - 4, q.y) * (1 - smooth(low - 4, low + 6, q.y)) * smooth(0, 8, q.x) * (1 - smooth(vis - 8, vis, q.x)) * (1 - .9 * Math.max(zooming, turning)); if (q.f < .03) continue;
+    const l = q.x < cx ? LEFT : RIGHT; let j = q.x < cx ? nl++ : nr++; while (j > 0 && l[j - 1].y > q.y) { l[j] = l[j - 1]; j--; } l[j] = q; }
+  let np = 0; for (let s = -1; s < 2; s += 2) { const l = s < 0 ? LEFT : RIGHT, n = s < 0 ? nl : nr; let last = top - lh; for (let i = 0; i < n; i++) last = l[i].ly = Math.max(l[i].y + (small ? 0 : -6), last + lh); last = low + lh * .5; for (let i = n - 1; i >= 0; i--) last = l[i].ly = Math.min(l[i].ly, last - lh);
+    for (let i = 0; i < n; i++) { const q = l[i], word = small ? q.s : q.n, tw = small ? q.slim : q.wide; let lx = s < 0 ? Math.max(8 + tw, cx - off) : Math.min(vis - 8 - tw, cx + off), d = s; if (s < 0 ? q.x < lx + 12 : q.x > lx - 12) { d = -s; lx = q.x + d * 16; } // no room outside the dot: write it inward
+      const x0 = d < 0 ? lx - tw : lx, near = q.room > .5 ? 4 : 14; if (q.d !== d) { q.d = d; q.room = 0; } let hit = false; for (let j = 0; j < np; j++) { const o = PUT[j]; if (x0 < o[1] + near && o[0] < x0 + tw + near && Math.abs(q.ly - o[2]) < lh - 6) hit = true; } if (!hit) { const o = PUT[np++]; o[0] = x0; o[1] = x0 + tw; o[2] = q.ly; } // one that would lie over another fades until there is room again
+      q.room = dt ? lerp(q.room, hit ? 0 : 1, 1 - Math.exp(-dt * 7)) : hit ? 0 : 1; if (q.f * q.room < .03) continue;
+      c.globalAlpha = q.f * q.room; c.strokeStyle = 'rgba(236,233,247,.45)'; c.lineWidth = 1; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(lx - d * 14, q.ly); c.lineTo(lx - d * 5, q.ly); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(q.x, q.y, 2.6, 0, TAU); c.fill(); c.textAlign = d < 0 ? 'right' : 'left'; c.lineWidth = 4; c.strokeStyle = 'rgba(5,6,15,.75)'; c.strokeText(word, lx, q.ly); c.fillStyle = INK; c.fillText(word, lx, q.ly); } }
+  c.globalAlpha = 1;
+}
+
+/* ---- words and numbers ---- */
+const set = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
+function words() {
+  const d = st.breath - st.own, sec = 60 / st.breath; set('#under', `One breath every ${sec.toFixed(1)} seconds, ${(st.breath / 60).toFixed(3)} Hz. ` + (Math.abs(d) < .35 ? "That is this heart's own rhythm, so the swing is at its widest." : d > 0 ? (st.breath > 15.65 ? 'Too quick to follow far, and above the range searched for coherence.' : "Quicker than this heart's own rhythm, so the swing is smaller.") : "Slower than this heart's own rhythm, so the swing is smaller."));
+}
+const WATCH = 12; // above this many breaths a minute the ring is for watching, not for following
+function paceWords() {
+  const quick = st.breath > WATCH, inn = ((pacePh % TAU) + TAU) % TAU < Math.PI; set('#paceDo', !lp.playing ? 'Press Play' : quick ? (inn ? 'In' : 'Out') : inn ? 'Breathe in' : 'Breathe out'); set('#paceSub', lp.playing && quick ? 'for watching only' : '');
+  set('#paceTip', quick ? `At this rate the ring is for watching only. It is quicker than a calm breath, so breathe at your own pace. To breathe along, bring the slider to ${WATCH} a minute or less.` : "The ring widens as you breathe in, and keeps even time at the slider's rate. The simulated person's own breath, the blue bands under the heart, follows it only loosely. Pick a rate that feels easy, and stop if you feel light-headed.");
+}
+let fast = false; // is the breath's own wave the tallest, and above the range the method searches?
+function numbers() { // the engine decides once (M.share, M.level, M.out); the stage's number and word, the sentence, the chart and the field lines all follow that
+  const lv = M.level, pc = (M.share * 100).toFixed(0); fast = M.out && lv === 'low'; set('#nowCo', pc); set('#nowWord', lv + ' coherence'); alt(lv); boxDue = true; set('#rRatio', M.ratio >= 10 ? M.ratio.toFixed(0) : M.ratio.toFixed(2)); set('#rPeak', M.peakHz.toFixed(3) + ' Hz'); set('#rHr', M.hr.toFixed(0) + ' a minute'); set('#rSwing', M.swing.toFixed(0) + ' a minute'); set('#rSdnn', M.sdnn.toFixed(0) + ' ms'); set('#rRmssd', M.rmssd.toFixed(0) + ' ms'); set('#rN', String(M.n));
+  set('#say', fast ? `The breath wave is there, ${(M.topHz * 60).toFixed(1)} times a minute, with ${(M.topShare * 100).toFixed(0)}% of the power. But it is faster than the 0.04 to 0.26 Hz range this method searches, so it does not count as coherence.` : lv === 'high' ? `One smooth wave, ${(M.peakHz * 60).toFixed(1)} times a minute, carries ${pc}% of the rhythm.` : lv === 'medium' ? `One rhythm leads and carries ${pc}% of the pattern. Slower drifts and small irregularities share the rest.` : `No steady rhythm stands out between 0.04 and 0.26 Hz. The main peak there carries only ${pc}% of the pattern.`);
+  const s = M.vlf + M.lf + M.hf, q = v => (v / s * 100).toFixed(0) + '%'; set('#specSay', `Of the power in the three bands, VLF (0.003 to 0.04 Hz) holds ${q(M.vlf)}, LF (0.04 to 0.15) ${q(M.lf)} and HF (0.15 to 0.4) ${q(M.hf)}. The bar under the curve marks the range searched for the main peak, and the pale strip is the 0.03 Hz window around it. The curve is scaled to fill the box.`);
+  set('#poinSay', `Along the diagonal (SD2) ${M.sd2.toFixed(0)} ms, across it (SD1) ${M.sd1.toFixed(0)} ms.`); const f4 = M.peakHz.toFixed(4), e4 = Kit.H * f4; set('#eF', f4 + ' Hz'); set('#eE', Kit.sci(e4) + ' J'); set('#eTimes', Kit.sci(70e-6 * 13332 / e4, 1)); // from f as shown, so the sum can be checked by hand
+}
+let said = ''; const alt = lv => { if (lv === said) return; said = lv; cv.setAttribute('aria-label', `A glowing, beating heart inside a ring-shaped field of flowing lines. Coherence is ${lv}: ${{ high: 'the lines lie in smooth, even loops.', medium: 'the lines are loosely ordered.', low: 'the lines are tangled.' }[lv]} Drag or use the arrow keys to turn it.`); };
+const mark = () => { const s = STATES[st.state]; pick.set(['breath', 'bpm', 'rest'].every(k => Math.abs(st[k] - s[k]) < .01) ? st.state : '', false); }; // a state is lit only while its three settings are untouched
+
+/* keep the heart centered in the space between the title and the numbers, whatever the screen */
+const rowNow = $('.hud-now');
+function frameHeart() { const box = cv.clientHeight, head = phone.matches ? 58 : 64, hid = document.body.classList.contains('k-hide'); nowTop = hid ? box - 10 : rowNow.offsetTop; const low = hid ? 24 : box - nowTop + 8, free = Math.max(120, box - head - low); const wide = cv.clientWidth * (1 - Kit.covered()); scene.zoom = clamp(Math.max(3.2 * box / free, 2.9 * box / wide) / (2 * Math.tan(.36) * 7.2), .86, 1.6); up = 1 - 2 * (head + free / 2) / box; }
+/* where the words on the picture stand: the breathing ring fades out and the field lines dim behind them, so that they can always be read */
+let boxDue = true; const WORDS = ['.k-title h1', '.k-title p', '.hud-now div', '.hud-now div+div', '#paceDo', '.hud-key'].map(q => $(q)), inked = document.createRange();
+function wordBoxes() { boxDue = false; scene.size.fit(); const s = cv.getBoundingClientRect(), k = scene.size.dpr, H = scene.size.h; WORDS.forEach((e, i) => { inked.selectNodeContents(e); const r = inked.getBoundingClientRect(), on = r.width > 0 && getComputedStyle(e).visibility !== 'hidden'; scene.words.set(on ? [(r.left - s.left) * k, H - (r.bottom - s.top) * k, (r.right - s.left) * k, H - (r.top - s.top) * k] : [-1e4, -1e4, -1e4, -1e4], i * 4); }); }
+
+/* ---- every frame ---- */
+const bump = (x, a, b, c, d) => smooth(a, b, x) * (1 - smooth(c, d, x)); let lastBeat = -1, panelClock = 0, poinDue = true, specDue = true; const onView = { spec: true, poin: true };
+const ZOOM = .6; let zoomAt = 0, zooming = 0, turning = 0; // the kit caps how fast the view turns (slower close up, see below); this caps how fast it zooms (from one end to the other in 2.4 s), so that a spun wheel cannot make the picture flicker
+/* ppu: how many pixels one unit of length covers at the front of the heart. From it: a drag carries the surface along with the finger, at any distance; and close up the view turns more slowly, so detail never sweeps past faster than from afar. */
+const settle = (x, go, T) => go > x ? lerp(x, go, 1 - Math.exp(-T * 10)) : x < .02 ? 0 : x * Math.exp(-T * 4); // up at once, down gently
+/* While the view moves fast, what is thin and bright fades: the field lines and the part names, and the ring when it zooms. They come back as it settles. */
+const lp = Kit.loop((dt, t) => {
+  const real = dt || 0, snap = !dt; now = T0 + t; if (dt) E.advance(now); sinceMeasure += real; panelClock += real;
+  if (sinceMeasure > .5) { E.measure(now); sinceMeasure = 0; numbers(); poinDue = true; }
+  order = lerp(order, smooth(.06, .86, M.share), snap ? 1 : 1 - Math.exp(-dt * 1.5)); gapLeft *= snap ? 0 : Math.exp(-dt * 3.2); mid = lerp(mid, st.bpm, snap ? 1 : 1 - Math.exp(-dt * 3));
+  const i = E.last(now), tb = now - E.beats[i], tn = E.beats[i + 1] - now, len = tb + tn, k = Math.sqrt(len / .85); if (i !== lastBeat || snap) { lastBeat = i; poinDue = true; set('#nowHr', (60 / (E.beats[i] - E.beats[i - 1])).toFixed(0)); }
+  const ph = E.breath(now), b = .5 - .5 * Math.cos(ph); if (st.pace || (scene && scene.ringOn > .01)) pacePh += TAU * st.breath / 60 * real; else pacePh = ph; // the ring keeps its own even time at exactly the slider's rate, and starts in step with the simulated breath
+  if (scene) {
+    const LEAD = .17; scene.ven = bump(tb / k, .0, .17, .30, .58); scene.atr = bump(LEAD - tn, 0, .1, .11, .17); scene.puls = bump(tb / k, .08, .22, .30, .7);
+    const slow = .46; scene.tauA = (tb + LEAD) / slow; scene.tauB = (LEAD - tn) / slow; scene.order = order; scene.breath = lerp(scene.breath, b, snap ? 1 : 1 - Math.exp(-dt * 9)); scene.pace = .5 - .5 * Math.cos(pacePh); scene.lift = .035 * scene.breath; scene.show = scene.ready ? (snap ? 1 : Math.min(1, scene.show + dt * 1.4)) : 0;
+    for (let j = 0; j < RIPS; j++) scene.rip[j] = i - j > E.b0 ? .55 + (now - E.beats[i - j]) * .52 : -9;
+    scene.ringOn = lerp(scene.ringOn, st.pace ? 1 : 0, snap ? 1 : 1 - Math.exp(-dt * 3)); frameHeart(); if (boxDue) wordBoxes(); if (!cam.held) cam.tt += .42 * .11 * Math.cos(t * .11) * dt; const z = cam.dist, wall = performance.now(), T = dt || clamp((wall - zoomAt) / 1000, .008, .05), g = Math.exp(ZOOM * T); zoomAt = wall; const ppu = cv.clientHeight / (.753 * Math.max(.6, z * scene.zoom - .65)); cam.gain = clamp(238 / ppu, .4, 2); cam.rate = clamp(290 / ppu, .55, 1.7); cam.step(dt); cam.dist = clamp(cam.dist, z / g, z * g);
+    zooming = settle(zooming, smooth(.1, .45, Math.abs(Math.log(cam.dist / z)) / T), T); turning = settle(turning, smooth(.4, 1.2, cam.speed * 1.7 / cam.rate), T); if (!dt && zooming + turning) lp.redraw(); scene.zooming = zooming; scene.turning = turning; scene.draw(cam, t, up); if (st.names) drawNames(dt);
+  }
+  if (st.pace) paceWords();
+  drawTrace();
+  const e2 = snap ? 1 : 1 - Math.exp(-dt * 5); let mx = 1, move = 0; for (let j = 1; j * M.DF <= .4; j++) { const v = (M.psd[j] - psd[j]) * e2; psd[j] += v; if (v > move) move = v; else if (-v > move) move = -v; if (psd[j] > mx) mx = psd[j]; } if (move > crest * .001) specDue = true; crest = snap ? mx * 1.05 : lerp(crest, mx * 1.05, 1 - Math.exp(-dt * 6));
+  if (snap || panelClock > .07) { panelClock = 0; if (dirtyPanel) { drawCurve(); dirtyPanel = false; } if (specDue && onView.spec) { drawSpec(); specDue = false; } if ((poinDue || poinMoving) && onView.poin) { drawPoin(snap); poinDue = false; } } // only what has changed and can be seen
+});
+
+cam.loop = lp;
+
+/* Touch: a swipe up or down belongs to the page. It must not tilt the heart on its way, nor move a slider whose line it happened to start on.
+   So a finger's first pixels are held back until it is clear which way it goes; a tap, a sideways drag and a finger on the slider's own knob work as ever. */
+{ const fingers = new Map(); let sideways = false, wait = null; const across = (e, s) => Math.abs(e.clientX - s[0]) > 7 && Math.abs(e.clientX - s[0]) > Math.abs(e.clientY - s[1]), opt = { capture: true };
+  const stage = $('.k-stage'); stage.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; fingers.set(e.pointerId, [e.clientX, e.clientY]); sideways = fingers.size > 1; }, opt);
+  stage.addEventListener('pointermove', e => { const s = fingers.get(e.pointerId); if (!s || sideways) return; if (across(e, s)) sideways = true; else e.stopPropagation(); }, opt);
+  for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, e => fingers.delete(e.pointerId), opt);
+  document.addEventListener('pointerdown', e => { const t = e.target; wait = null; if (e.pointerType !== 'touch' || t.type !== 'range') return; const b = t.getBoundingClientRect(), knob = b.left + 11 + (b.width - 22) * (t.value - t.min) / (t.max - t.min); if (Math.abs(e.clientX - knob) > 24) wait = { t, from: [e.clientX, e.clientY], was: t.value, want: null }; }, opt);
+  document.addEventListener('pointermove', e => { if (wait && across(e, wait.from)) wait = null; }, opt);
+  document.addEventListener('input', e => { if (wait && e.target === wait.t) { wait.want = wait.t.value; wait.t.value = wait.was; e.stopImmediatePropagation(); } }, opt);
+  document.addEventListener('pointercancel', () => { wait = null; }, opt); document.addEventListener('pointerup', () => { const w = wait; wait = null; if (w && w.want !== null) { w.t.value = w.want; w.t.dispatchEvent(new Event('input', { bubbles: true })); } }, opt); }
+
+/* ---- controls ---- */
+/* A key held down on a button repeats some 30 times a second. Let each change of state be seen before the next one, and let a held Enter press once. */
+{ let at = 0; document.addEventListener('keydown', e => { const b = e.target.closest?.('button,summary'); if (!b) return; const go = !e.repeat || (e.key !== 'Enter' && (!e.key.startsWith('Arrow') || e.timeStamp - at > 350)); if (go) at = e.timeStamp; else { e.preventDefault(); e.stopPropagation(); } }, true); }
+const S = { breath: Kit.range($('#breath'), v => v.toFixed(1) + ' a minute', v => { st.breath = v; change(); }), bpm: Kit.range($('#bpm'), v => v + ' beats a minute', v => { st.bpm = v; change(); }), rest: Kit.range($('#rest'), v => v + '%', v => { st.rest = v; change(); }), own: Kit.range($('#own'), v => v.toFixed(1) + ' breaths a minute', v => { st.own = v; change(); }) };
+for (const k in S) S[k].set(st[k], false);
+const pick = Kit.seg($('#state'), v => { st.state = v; const s = STATES[v]; for (const k of ['breath', 'bpm', 'rest']) { st[k] = s[k]; S[k].set(s[k], false); } change(); }, st.state);
+let quiet = true; const flips = {}, flip = (id, key, on) => { const b = $(id), go = flips[key] = () => { b.setAttribute('aria-pressed', st[key]); on(st[key]); boxDue = true; }; const gate = Kit.pace(); let want = null; b.onclick = () => { want = !(want ?? st[key]); b.setAttribute('aria-pressed', want); gate(() => { const v = want; want = null; if (v === st[key]) return; st[key] = v; go(); save(); lp.redraw(); }); }; go(); }; // pressed very fast, the picture follows at a calm pace and ends at the last press
+let opening = true, ours = false, byPace = false; lp.onChange(() => { if (!ours) byPace = false; }); const run = v => { ours = true; byPace = v; if (v) lp.play(); else lp.pause(); ours = false; }; // the ring needs the clock: pressing Breathe along while paused starts it, and switching it off again puts the pause back
+flip('#pace', 'pace', v => { $('#paceWord').classList.toggle('on', v); $('.hud-key').classList.toggle('off', v); rowNow.classList.toggle('brief', v); $('#paceTip').hidden = !v; if (v ? !quiet && !lp.playing : byPace) run(v); }); flip('#label', 'names', v => { $('#names').hidden = !v; }); flip('#near', 'near', v => { if (!opening) cam.td = v ? Math.min(cam.td, CLOSE) : FAR; }); quiet = opening = false;
+const DEEP = 7; // cm: how far inside the chest the heart's center is taken to be
+const far = Kit.range($('#dist'), v => v < 100 ? v + ' cm' : (v / 100).toFixed(2) + ' m', v => { st.dist = v; field(v); save(); }); far.set(st.dist, false);
+const brief = v => String(+v.toPrecision(v < 1 ? 1 : 2)); // one or two digits: the reading itself is no surer than that
+function field(cm) { const k = Math.pow((DEEP + 3) / (DEEP + cm), 3), B = 50 * k, n = 50e6 / B; set('#fHere', 'about ' + brief(B) + ' pT'); set('#fSpan', `${brief(10 * k)} to ${brief(100 * k)} pT across the reported range`); set('#fEarth', 'about ' + (n < 1e9 ? +(n / 1e6).toPrecision(1) + ' million times' : +(n / 1e9).toPrecision(1) + ' billion times')); }
+field(st.dist); set('#eTenth', Kit.sci(Kit.H * .1) + ' J'); set('#eH', Kit.H.toExponential(3).replace(/e.*/, '') + ' × 10' + Kit.sup(-34)); set('#eBeat', (70e-6 * 13332).toFixed(1) + ' J'); // 70 mL pushed out against 100 mmHg
+$('#spec').addEventListener('pointermove', e => { hover = e.offsetX; specDue = true; if (!lp.playing) lp.redraw(); }); $('#spec').addEventListener('pointerleave', () => { hover = -1; specDue = true; if (!lp.playing) lp.redraw(); });
+const eyes = new IntersectionObserver(l => { for (const e of l) onView[e.target.id] = e.isIntersecting; specDue = poinDue = true; if (!lp.playing) lp.redraw(); }); eyes.observe($('#spec')); eyes.observe($('#poin')); addEventListener('resize', () => { dirtyPanel = specDue = poinDue = boxDue = true; });
+/* another address while the page is open (a pasted link, Back): take it up as if it had been opened, and leave it as it is */
+addEventListener('hashchange', () => { const was = { ...st }; read(); for (const k in S) S[k].set(st[k], false); far.set(st.dist, false); field(st.dist); quiet = true; for (const k in flips) if (st[k] !== was[k]) flips[k](); quiet = false; change(false, true); });
+Kit.chrome('HRV-Coherence-Visualizer', lp); change(true); if (!scene) $('.hud-key').hidden = true; lp.redraw(); document.fonts?.ready.then(() => { dirtyPanel = specDue = poinDue = boxDue = true; lp.redraw(); });
+
+cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => location.reload());
+
+/* the heart's surface is worked out off to the side, so the page never stalls */
+if (scene) {
+  const fine = Kit.coarse ? .0235 : .0205, put = m => { scene.setHeart(m); takeMarks(m); lp.redraw(); };
+  try { const url = URL.createObjectURL(new Blob([`const clamp=${clamp};const Kit={rng:${Kit.rng},lerp:${lerp},clamp,smooth:${smooth}};${buildHeart};onmessage=e=>{const m=buildHeart(e.data);postMessage(m,[m.pos.buffer,m.nor.buffer,m.aux.buffer,m.tis.buffer,m.sun.buffer,m.vein.buffer,m.index.buffer,m.see.f.buffer])}`], { type: 'text/javascript' })), w = new Worker(url); w.onmessage = e => { put(e.data); w.terminate(); URL.revokeObjectURL(url); }; w.onerror = () => put(buildHeart(fine)); w.postMessage(fine); }
+  catch { put(buildHeart(fine)); }
+}
+</script>
 </body>
 </html>
